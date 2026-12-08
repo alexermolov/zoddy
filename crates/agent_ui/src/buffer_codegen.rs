@@ -21,9 +21,6 @@ use language_model::{
     LanguageModelToolChoice, LanguageModelToolUse, LanguageModelToolUseId, Role, StopReason,
     TokenUsage,
 };
-use language_models::provider::anthropic::telemetry::{
-    AnthropicCompletionType, AnthropicEventData, AnthropicEventReporter, AnthropicEventType,
-};
 use multi_buffer::MultiBufferRow;
 use parking_lot::Mutex;
 use prompt_store::PromptBuilder;
@@ -432,7 +429,7 @@ impl CodegenAlternative {
                 let model = model.clone();
                 async move |_, cx| provider.stream_completion(&model, request.await, cx).await
             });
-            self.generation = self.handle_completion(model, completion_events, cx);
+            self.generation = self.handle_completion(completion_events, cx);
         } else {
             let stream: LocalBoxFuture<Result<LanguageModelTextStream>> =
                 if user_prompt.trim().to_lowercase() == "delete" {
@@ -450,7 +447,7 @@ impl CodegenAlternative {
                     .boxed_local()
                 };
             self.generation =
-                self.handle_stream(model, /* strip_invalid_spans: */ true, stream, cx);
+                self.handle_stream(/* strip_invalid_spans: */ true, stream, cx);
         }
 
         Ok(())
@@ -653,15 +650,10 @@ impl CodegenAlternative {
 
     pub fn handle_stream(
         &mut self,
-        model: LanguageModel,
         strip_invalid_spans: bool,
         stream: impl 'static + Future<Output = Result<LanguageModelTextStream>>,
         cx: &mut Context<Self>,
     ) -> Task<()> {
-        let anthropic_reporter = AnthropicEventReporter::new(&model, cx);
-        let session_id = self.session_id;
-        let model_telemetry_id = model.telemetry_id();
-        let model_provider_id = model.provider_id().to_string();
         let start_time = Instant::now();
 
         // Make a new snapshot and re-resolve anchor in case the document was modified.
@@ -699,16 +691,6 @@ impl CodegenAlternative {
             }
         }
 
-        let language_name = {
-            let multibuffer = self.buffer.read(cx);
-            let snapshot = multibuffer.snapshot(cx);
-            let ranges = snapshot.range_to_buffer_ranges(self.range.start..self.range.end);
-            ranges
-                .first()
-                .and_then(|(buffer, _, _)| buffer.language())
-                .map(|language| language.name())
-        };
-
         self.diff = Diff::default();
         self.status = CodegenStatus::Pending;
         let mut edit_start = self.range.start.to_offset(&snapshot);
@@ -724,16 +706,9 @@ impl CodegenAlternative {
                 .ok()
                 .and_then(|stream| stream.message_id.clone());
             let generate = async {
-                let model_telemetry_id = model_telemetry_id.clone();
-                let model_provider_id = model_provider_id.clone();
                 let (mut diff_tx, mut diff_rx) = mpsc::channel(1);
-                let message_id = message_id.clone();
                 let line_based_stream_diff: Task<anyhow::Result<()>> = cx.background_spawn({
-                    let anthropic_reporter = anthropic_reporter.clone();
-                    let language_name = language_name.clone();
                     async move {
-                        let mut response_latency = None;
-                        let request_start = Instant::now();
                         let diff = async {
                             let raw_stream = stream?.stream.map_err(|error| error.into());
 
@@ -755,9 +730,6 @@ impl CodegenAlternative {
                             let mut first_line = true;
 
                             while let Some(chunk) = chunks.next().await {
-                                if response_latency.is_none() {
-                                    response_latency = Some(request_start.elapsed());
-                                }
                                 let chunk = chunk?;
                                 completion_clone.lock().push_str(&chunk);
 
@@ -832,15 +804,6 @@ impl CodegenAlternative {
                         };
 
                         let result = diff.await;
-
-                        let error_message = result.as_ref().err().map(|error| error.to_string());
-
-                        anthropic_reporter.report(AnthropicEventData {
-                            completion_type: AnthropicCompletionType::Editor,
-                            event: AnthropicEventType::Response,
-                            language_name: language_name.map(|n| n.to_string()),
-                            message_id,
-                        });
 
                         result?;
                         Ok(())
@@ -1110,11 +1073,9 @@ impl CodegenAlternative {
         })
     }
 
-    fn handle_completion(
+    fn handle_c    fn handle_completion(
         &mut self,
-        model: LanguageModel,
-        completion_stream: Task<
-            Result<LanguageModelCompletionStream, LanguageModelCompletionError>,
+        completion_stream: Task<esult<LanguageModelCompletionStream, LanguageModelCompletionError>,
         >,
         cx: &mut Context<Self>,
     ) -> Task<()> {
@@ -1444,10 +1405,8 @@ impl CodegenAlternative {
 
             let Some(task) = codegen
                 .update(cx, move |codegen, cx| {
-                    codegen.handle_stream(
-                        model,
-                        /* strip_invalid_spans: */ false,
-                        async { Ok(language_model_text_stream) },
+                                      codegen.handle_stream(
+                        /* strip_invalid_spans: */ false,        async { Ok(language_model_text_stream) },
                         cx,
                     )
                 })

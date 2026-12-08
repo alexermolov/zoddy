@@ -18,9 +18,6 @@ use language_model::{
     CompletionIntent, LanguageModelRegistry, LanguageModelRequest, LanguageModelRequestMessage,
     Role,
 };
-use language_models::provider::anthropic::telemetry::{
-    AnthropicCompletionType, AnthropicEventData, AnthropicEventType, report_anthropic_event,
-};
 use project::Project;
 use prompt_store::PromptBuilder;
 use std::sync::Arc;
@@ -300,28 +297,6 @@ impl TerminalInlineAssistant {
                     this.focus_handle(cx).focus(window, cx);
                 })
                 .log_err();
-
-            if let Some(model) = LanguageModelRegistry::read_global(cx).inline_assistant_model() {
-                let codegen = assist.codegen.read(cx);
-                let message_id = codegen.message_id.clone();
-
-                let anthropic_event_type = if undo {
-                    AnthropicEventType::Reject
-                } else {
-                    AnthropicEventType::Accept
-                };
-
-                report_anthropic_event(
-                    &model,
-                    AnthropicEventData {
-                        completion_type: AnthropicCompletionType::Terminal,
-                        event: anthropic_event_type,
-                        language_name: None,
-                        message_id,
-                    },
-                    cx,
-                );
-            }
 
             assist.codegen.update(cx, |codegen, cx| {
                 if undo {

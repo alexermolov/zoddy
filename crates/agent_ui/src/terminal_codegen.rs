@@ -2,10 +2,6 @@ use crate::inline_prompt_editor::CodegenStatus;
 use futures::{SinkExt, StreamExt, channel::mpsc};
 use gpui::{App, AppContext as _, Context, Entity, EventEmitter, Task};
 use language_model::{LanguageModelRegistry, LanguageModelRequest};
-use language_models::provider::anthropic::telemetry::{
-    AnthropicCompletionType, AnthropicEventData, AnthropicEventReporter, AnthropicEventType,
-};
-use std::time::Instant;
 use terminal::Terminal;
 use uuid::Uuid;
 
@@ -43,11 +39,6 @@ impl TerminalCodegen {
         };
         let provider = registry.provider_for_model(&model);
 
-        let anthropic_reporter = AnthropicEventReporter::new(&model, cx);
-        let session_id = self.session_id;
-        let model_telemetry_id = model.telemetry_id();
-        let model_provider_id = model.provider_id().to_string();
-
         self.status = CodegenStatus::Pending;
         self.transaction = Some(TerminalTransaction::start(self.terminal.clone()));
         self.generation = cx.spawn(async move |this, cx| {
@@ -65,37 +56,13 @@ impl TerminalCodegen {
                 let (mut hunks_tx, mut hunks_rx) = mpsc::channel(1);
 
                 let task = cx.background_spawn({
-                    let message_id = message_id.clone();
-                    let anthropic_reporter = anthropic_reporter.clone();
                     async move {
-                        let mut response_latency = None;
-                        let request_start = Instant::now();
-                        let task = async {
-                            let mut chunks = response?.stream;
-                            while let Some(chunk) = chunks.next().await {
-                                if response_latency.is_none() {
-                                    response_latency = Some(request_start.elapsed());
-                                }
-                                let chunk = chunk?;
-                                hunks_tx.send(chunk).await?;
-                            }
+                        let mut chunks = response?.stream;
+                        while let Some(chunk) = chunks.next().await {
+                            let chunk = chunk?;
+                            hunks_tx.send(chunk).await?;
+                        }
 
-                            anyhow::Ok(())
-                        };
-
-                        let result = task.await;
-
-                        let error_message = result.as_ref().err().map(|error| error.to_string());
-
-
-                        anthropic_reporter.report(AnthropicEventData {
-                            completion_type: AnthropicCompletionType::Terminal,
-                            event: AnthropicEventType::Response,
-                            language_name: None,
-                            message_id,
-                        });
-
-                        result?;
                         anyhow::Ok(())
                     }
                 });

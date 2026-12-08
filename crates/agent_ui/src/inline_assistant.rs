@@ -1,6 +1,3 @@
-use language_models::provider::anthropic::telemetry::{
-    AnthropicCompletionType, AnthropicEventData, AnthropicEventType, report_anthropic_event,
-};
 use std::mem;
 use std::ops::Range;
 use std::sync::Arc;
@@ -399,20 +396,6 @@ impl InlineAssistant {
             let anchor_range = start..end;
 
             codegen_ranges.push(anchor_range);
-
-            if let Some(model) = LanguageModelRegistry::read_global(cx).inline_assistant_model() {
-
-                report_anthropic_event(
-                    &model,
-                    AnthropicEventData {
-                        completion_type: AnthropicCompletionType::Editor,
-                        event: AnthropicEventType::Invoked,
-                        language_name: buffer.language().map(|language| language.name().to_proto()),
-                        message_id: None,
-                    },
-                    cx,
-                );
-            }
         }
 
         Some((codegen_ranges, newest_selection))
@@ -962,52 +945,6 @@ impl InlineAssistant {
                 } else {
                     entry.get_mut().highlight_updates.send(()).ok();
                 }
-            }
-
-            let active_alternative = assist.codegen.read(cx).active_alternative().clone();
-            if let Some(model) = LanguageModelRegistry::read_global(cx).inline_assistant_model() {
-                let language_name = assist.editor.upgrade().and_then(|editor| {
-                    let multibuffer = editor.read(cx).buffer().read(cx);
-                    let snapshot = multibuffer.snapshot(cx);
-                    let ranges =
-                        snapshot.range_to_buffer_ranges(assist.range.start..assist.range.end);
-                    ranges
-                        .first()
-                        .and_then(|(buffer, _, _)| buffer.language())
-                        .map(|language| language.name().0.to_string())
-                });
-
-                let codegen = assist.codegen.read(cx);
-                let session_id = codegen.session_id();
-                let message_id = active_alternative.read(cx).message_id.clone();
-                let model_telemetry_id = model.telemetry_id();
-                let model_provider_id = model.provider_id().to_string();
-
-                let (phase, event_type, anthropic_event_type) = if undo {
-                    (
-                        "rejected",
-                        "Assistant Response Rejected",
-                        AnthropicEventType::Reject,
-                    )
-                } else {
-                    (
-                        "accepted",
-                        "Assistant Response Accepted",
-                        AnthropicEventType::Accept,
-                    )
-                };
-
-
-                report_anthropic_event(
-                    &model,
-                    AnthropicEventData {
-                        completion_type: AnthropicCompletionType::Editor,
-                        event: anthropic_event_type,
-                        language_name,
-                        message_id,
-                    },
-                    cx,
-                );
             }
 
             if undo {
