@@ -292,9 +292,6 @@ impl Item for StagedDiff {
         "Staged Changes".into()
     }
 
-    fn telemetry_event_text(&self) -> Option<&'static str> {
-        Some("Git Staged Diff Opened")
-    }
 
     fn as_searchable(&self, _: &Entity<Self>, cx: &App) -> Option<Box<dyn SearchableItemHandle>> {
         Some(Box::new(self.diff.read(cx).editor().clone()))

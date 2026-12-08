@@ -140,7 +140,6 @@ pub(crate) fn build_nix(
         .with_repository_owner_guard()
         .runs_on(runner)
         .add_env(("ZODDY_CLIENT_CHECKSUM_SEED", vars::ZODDY_CLIENT_CHECKSUM_SEED))
-        .add_env(("ZODDY_MINIDUMP_ENDPOINT", vars::ZODDY_SENTRY_MINIDUMP_ENDPOINT))
         .add_env((
             "ZODDY_CLOUD_PROVIDER_ADDITIONAL_MODELS_JSON",
             vars::ZODDY_CLOUD_PROVIDER_ADDITIONAL_MODELS_JSON,

@@ -32,7 +32,6 @@ impl LlmApiToken {
     pub async fn cached(
         &self,
         client: &CloudApiClient,
-        system_id: Option<String>,
         organization_id: OrganizationId,
     ) -> Result<String, ClientApiError> {
         let lock = self.0.upgradable_read().await;
@@ -47,7 +46,6 @@ impl LlmApiToken {
             Self::fetch(
                 RwLockUpgradableReadGuard::upgrade(lock).await,
                 client,
-                system_id,
                 organization_id,
             )
             .await
@@ -57,10 +55,9 @@ impl LlmApiToken {
     pub async fn refresh(
         &self,
         client: &CloudApiClient,
-        system_id: Option<String>,
         organization_id: OrganizationId,
     ) -> Result<String, ClientApiError> {
-        Self::fetch(self.0.write().await, client, system_id, organization_id).await
+        Self::fetch(self.0.write().await, client, organization_id).await
     }
 
     pub async fn clear(&self) {
@@ -74,22 +71,20 @@ impl LlmApiToken {
     pub async fn clear_and_refresh(
         &self,
         client: &CloudApiClient,
-        system_id: Option<String>,
         organization_id: OrganizationId,
     ) -> Result<String, ClientApiError> {
         let mut lock = self.0.write().await;
         *lock = None;
-        Self::fetch(lock, client, system_id, organization_id).await
+        Self::fetch(lock, client, organization_id).await
     }
 
     async fn fetch(
         mut lock: RwLockWriteGuard<'_, Option<CachedLlmApiToken>>,
         client: &CloudApiClient,
-        system_id: Option<String>,
         organization_id: OrganizationId,
     ) -> Result<String, ClientApiError> {
         let result = client
-            .create_llm_token(system_id, organization_id.clone())
+            .create_llm_token(organization_id.clone())
             .await;
         match result {
             Ok(response) => {

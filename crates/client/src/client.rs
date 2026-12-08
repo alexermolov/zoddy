@@ -1580,7 +1580,7 @@ impl Client {
     ) -> Result<String, ClientApiError> {
         let cloud_client = self.cloud_client();
         let result = llm_token
-            .cached(&cloud_client, None, organization_id)
+            .cached(&cloud_client, organization_id)
             .await;
         if let Err(ClientApiError::Unauthorized) = result {
             self.request_sign_out();
@@ -1620,7 +1620,7 @@ impl Client {
     ) -> Result<String, ClientApiError> {
         let cloud_client = self.cloud_client();
         let result = llm_token
-            .refresh(&cloud_client, None, organization_id)
+            .refresh(&cloud_client, organization_id)
             .await;
         if let Err(ClientApiError::Unauthorized) = result {
             self.request_sign_out();
@@ -1635,7 +1635,7 @@ impl Client {
     ) -> Result<String, ClientApiError> {
         let cloud_client = self.cloud_client();
         let result = llm_token
-            .clear_and_refresh(&cloud_client, None, organization_id)
+            .clear_and_refresh(&cloud_client, organization_id)
             .await;
         if let Err(ClientApiError::Unauthorized) = result {
             self.request_sign_out();

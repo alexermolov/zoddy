@@ -17,7 +17,6 @@ pub use crate::known_or_unknown::*;
 pub use crate::plan::*;
 pub use crate::timestamp::Timestamp;
 
-pub const ZODDY_SYSTEM_ID_HEADER_NAME: &str = "x-zed-system-id";
 
 #[derive(Debug, PartialEq, Serialize, Deserialize)]
 pub struct GetAuthenticatedUserResponse {
@@ -38,7 +37,6 @@ pub struct GetAuthenticatedUserResponse {
 pub struct AuthenticatedUser {
     pub id_v2: String,
     pub legacy_user_id: i32,
-    pub metrics_id: String,
     pub username: String,
     pub avatar_url: String,
     pub github_login: String,
@@ -96,16 +94,6 @@ pub struct CreateLlmTokenBody {
 #[derive(Debug, PartialEq, Clone, Serialize, Deserialize)]
 pub struct CreateLlmTokenResponse {
     pub token: LlmToken,
-}
-
-#[derive(Debug, Default, PartialEq, Clone, Serialize, Deserialize)]
-pub struct UpdateSystemSettingsBody {
-    pub selected_organization_id: Option<OrganizationId>,
-}
-
-#[derive(Debug, Default, PartialEq, Clone, Serialize, Deserialize)]
-pub struct SystemSettings {
-    pub selected_organization_id: Option<OrganizationId>,
 }
 
 #[derive(Debug, PartialEq, Serialize, Deserialize)]

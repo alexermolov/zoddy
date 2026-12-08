@@ -219,7 +219,7 @@ impl UserStore {
                             if let Some(user_id) = client.user_id() {
                                 let response = client
                                     .cloud_client()
-                                    .get_authenticated_user(None)
+                                    .get_authenticated_user()
                                     .await
                                     .log_err();
 
@@ -873,7 +873,7 @@ impl UserStore {
                 })?
                 .ok_or(anyhow::anyhow!("Failed to get Cloud client"))?;
 
-            let response = cloud_client.get_authenticated_user(None).await?;
+            let response = cloud_client.get_authenticated_user().await?;
             cx.update(|cx| {
                 this.update(cx, |this, cx| {
                     this.update_authenticated_user(response, cx);

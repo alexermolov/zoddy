@@ -105,10 +105,7 @@ impl CloudApiClient {
             .unwrap_or_else(|| "cloud.zed.dev".into())
     }
 
-    pub async fn get_authenticated_user(
-        &self,
-        system_id: Option<String>,
-    ) -> Result<GetAuthenticatedUserResponse, ClientApiError> {
+    pub async fn get_authenticated_user(&self) -> Result<GetAuthenticatedUserResponse, ClientApiError> {
         let request_builder = Request::builder()
             .method(Method::GET)
             .uri(
@@ -116,10 +113,7 @@ impl CloudApiClient {
                     .build_zed_cloud_url("/client/users/me")
                     .map_err(ClientApiError::RequestBuildFailed)?
                     .as_ref(),
-            )
-            .when_some(system_id, |builder, system_id| {
-                builder.header(ZODDY_SYSTEM_ID_HEADER_NAME, system_id)
-            });
+            );
 
         self.send_authenticated_json_request(request_builder, AsyncBody::default())
             .await
@@ -127,7 +121,6 @@ impl CloudApiClient {
 
     async fn create_llm_token(
         &self,
-        system_id: Option<String>,
         organization_id: OrganizationId,
     ) -> Result<CreateLlmTokenResponse, ClientApiError> {
         let request_builder = Request::builder()
@@ -137,35 +130,13 @@ impl CloudApiClient {
                     .build_zed_cloud_url("/client/llm_tokens")
                     .map_err(ClientApiError::RequestBuildFailed)?
                     .as_ref(),
-            )
-            .when_some(system_id, |builder, system_id| {
-                builder.header(ZODDY_SYSTEM_ID_HEADER_NAME, system_id)
-            });
+            );
 
         self.send_authenticated_json_request(
             request_builder,
             Json(CreateLlmTokenBody { organization_id }),
         )
         .await
-    }
-
-    pub async fn update_system_settings(
-        &self,
-        system_id: String,
-        body: UpdateSystemSettingsBody,
-    ) -> Result<SystemSettings, ClientApiError> {
-        let request_builder = Request::builder()
-            .method(Method::PATCH)
-            .uri(
-                self.http_client
-                    .build_zed_cloud_url("/client/system_settings")
-                    .map_err(ClientApiError::RequestBuildFailed)?
-                    .as_ref(),
-            )
-            .header(ZODDY_SYSTEM_ID_HEADER_NAME, system_id);
-
-        self.send_authenticated_json_request(request_builder, Json(body))
-            .await
     }
 
     pub async fn send_authenticated_json_request<T: DeserializeOwned>(
