@@ -1,0 +1,41 @@
+# Generated from xtask::workflows::windows_build
+# Rebuild with `cargo xtask workflows`.
+name: windows_build
+env:
+  CARGO_TERM_COLOR: always
+on:
+  workflow_dispatch: {}
+permissions:
+  contents: read
+jobs:
+  windows_build:
+    runs-on: windows-2022
+    steps:
+    - name: steps::checkout_repo
+      uses: actions/checkout@93cb6efe18208431cddfb8368fd83d5badbf9bfd
+      with:
+        clean: false
+    - name: windows_build::setup_rust
+      run: |-
+        ./script/install-rustup.ps1
+        $cargoBin = Join-Path $env:USERPROFILE ".cargo\bin"
+        [System.IO.File]::AppendAllText($env:GITHUB_PATH, "$cargoBin`n")
+        & "$cargoBin\rustup.exe" toolchain install
+      shell: pwsh
+    - name: windows_build::build_release
+      run: |-
+        $vsWhere = "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe"
+        $vsInstallPath = & $vsWhere -latest -products '*' -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath
+        if (-not $vsInstallPath) {
+            throw "Visual Studio C++ build tools were not found"
+        }
+        $vsDevShell = Join-Path $vsInstallPath "Common7\Tools\Launch-VsDevShell.ps1"
+        & $vsDevShell -Arch amd64 -HostArch amd64
+        cargo build --locked --release --package zoddy
+      shell: pwsh
+    - name: windows_build::upload_executable
+      uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+      with:
+        name: zoddy-windows-x86_64
+        path: target/release/zoddy.exe
+        if-no-files-found: error

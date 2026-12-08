@@ -26,6 +26,7 @@ mod publish_extension_cli;
 mod publish_gpui;
 mod release_nightly;
 mod run_bundling;
+mod windows_build;
 
 mod release;
 mod run_tests;
@@ -258,6 +259,7 @@ pub fn run_workflows(args: GenerateWorkflowArgs) -> Result<()> {
         WorkflowFile::zed(release_nightly::release_nightly),
         WorkflowFile::zed(run_bundling::run_bundling),
         WorkflowFile::zed(run_tests::run_tests),
+        WorkflowFile::zed(windows_build::windows_build),
         /* workflows used for CI/CD in extension repositories */
         WorkflowFile::extension(extensions::run_tests::run_tests),
         WorkflowFile::extension_shared(extensions::bump_version::bump_version),
