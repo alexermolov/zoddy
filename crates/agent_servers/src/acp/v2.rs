@@ -1360,10 +1360,6 @@ impl AgentConnection for AcpV2Connection {
         self.id.clone()
     }
 
-    fn telemetry_id(&self) -> SharedString {
-        self.initialize_response.info.name.clone().into()
-    }
-
     fn agent_version(&self) -> Option<SharedString> {
         let version = &self.initialize_response.info.version;
         (!version.is_empty()).then(|| version.clone().into())

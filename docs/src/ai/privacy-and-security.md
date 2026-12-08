@@ -90,8 +90,6 @@ can be stored in each opt-in case.
 
 ## Controls and Related Privacy Docs {#controls-and-related-privacy-docs}
 
-- [Telemetry](../telemetry.md): What telemetry Zed collects and how to control
-  it.
 - [Privacy for Business](../business/privacy.md): How Zed Business enforces
   privacy settings across an organization.
 - [Admin Controls](../business/admin-controls.md): How owners and admins control

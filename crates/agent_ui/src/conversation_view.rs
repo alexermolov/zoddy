@@ -115,12 +115,6 @@ mod thread_view;
 pub use message_queue::*;
 pub use thread_view::*;
 
-#[derive(Copy, Clone, Debug, PartialEq, Eq)]
-enum ThreadFeedback {
-    Positive,
-    Negative,
-}
-
 #[derive(Debug)]
 pub(crate) enum ThreadError {
     ZedPaymentRequired,
@@ -645,10 +639,6 @@ impl Conversation {
         {
             return;
         }
-        let agent_telemetry_id = thread.read(cx).connection().telemetry_id();
-        let session_id = thread.read(cx).session_id().clone();
-
-
         thread.update(cx, |thread, cx| {
             thread.authorize_permission_request(request_id, outcome, cx);
         });
@@ -1940,7 +1930,6 @@ impl ConversationView {
                 self.focus_handle.focus(window, cx)
             }
         }
-        self.emit_load_error_telemetry(&err);
         self.set_server_state(ServerState::LoadError { error: err }, cx);
     }
 
@@ -2513,8 +2502,6 @@ impl ConversationView {
             return;
         };
 
-        let agent_telemetry_id = connection.telemetry_id();
-
         if let Some(login_task) = connection.terminal_auth_task(&method, cx) {
             pending_auth_method.replace(method.clone());
 
@@ -2897,8 +2884,6 @@ impl ConversationView {
             h_flex().justify_end().flex_wrap().gap_1().children(
                 auth_methods.iter().enumerate().rev().map(|(ix, method)| {
                     let (method_id, name) = (method.method_id().clone(), method.name().to_string());
-                    let agent_telemetry_id = connection.telemetry_id();
-
                     Button::new(method_id.0.clone(), name)
                         .label_size(LabelSize::Small)
                         .map(|this| {
@@ -2916,7 +2901,6 @@ impl ConversationView {
                         })
                         .on_click({
                             cx.listener(move |this, _, window, cx| {
-
                                 this.authenticate(method_id.clone(), window, cx)
                             })
                         })
@@ -3316,18 +3300,6 @@ impl ConversationView {
         for id in cleared_ids {
             self.request_elicitation_form_states.remove(&id);
         }
-    }
-
-    fn emit_load_error_telemetry(&self, error: &LoadError) {
-        let error_kind = match error {
-            LoadError::Unsupported { .. } => "unsupported",
-            LoadError::FailedToInstall(_) => "failed_to_install",
-            LoadError::Exited { .. } => "exited",
-            LoadError::Other(_) => "other",
-        };
-
-        let agent_name = self.agent.agent_id();
-
     }
 
     fn copy_saved_input_button(&self, cx: &mut Context<Self>) -> impl IntoElement {
@@ -8338,10 +8310,6 @@ pub(crate) mod tests {
             AgentId::new("restored-available-commands")
         }
 
-        fn telemetry_id(&self) -> SharedString {
-            "restored-available-commands".into()
-        }
-
         fn new_session(
             self: Rc<Self>,
             project: Entity<Project>,
@@ -11317,10 +11285,6 @@ pub(crate) mod tests {
             AgentId::new("preloaded-elicitation")
         }
 
-        fn telemetry_id(&self) -> SharedString {
-            "preloaded-elicitation".into()
-        }
-
         fn new_session(
             self: Rc<Self>,
             project: Entity<Project>,
@@ -11432,10 +11396,6 @@ pub(crate) mod tests {
     impl AgentConnection for SessionCreationRequestElicitationConnection {
         fn agent_id(&self) -> AgentId {
             AgentId::new("session-creation-request-elicitation")
-        }
-
-        fn telemetry_id(&self) -> SharedString {
-            "session-creation-request-elicitation".into()
         }
 
         fn new_session(
@@ -11566,10 +11526,6 @@ pub(crate) mod tests {
             AgentId::new("release-request-elicitation")
         }
 
-        fn telemetry_id(&self) -> SharedString {
-            "release-request-elicitation".into()
-        }
-
         fn new_session(
             self: Rc<Self>,
             project: Entity<Project>,
@@ -11645,10 +11601,6 @@ pub(crate) mod tests {
     impl AgentConnection for ResumeOnlyAgentConnection {
         fn agent_id(&self) -> AgentId {
             AgentId::new("resume-only")
-        }
-
-        fn telemetry_id(&self) -> SharedString {
-            "resume-only".into()
         }
 
         fn new_session(
@@ -11792,10 +11744,6 @@ pub(crate) mod tests {
             AgentId::new("auth-gated")
         }
 
-        fn telemetry_id(&self) -> SharedString {
-            "auth-gated".into()
-        }
-
         fn new_session(
             self: Rc<Self>,
             project: Entity<Project>,
@@ -11910,10 +11858,6 @@ pub(crate) mod tests {
             AgentId::new("refusal")
         }
 
-        fn telemetry_id(&self) -> SharedString {
-            "refusal".into()
-        }
-
         fn new_session(
             self: Rc<Self>,
             project: Entity<Project>,
@@ -11986,10 +11930,6 @@ pub(crate) mod tests {
     impl AgentConnection for CwdCapturingConnection {
         fn agent_id(&self) -> AgentId {
             AgentId::new("cwd-capturing")
-        }
-
-        fn telemetry_id(&self) -> SharedString {
-            "cwd-capturing".into()
         }
 
         fn new_session(
@@ -22842,10 +22782,6 @@ pub(crate) mod tests {
     impl AgentConnection for CloseCapableConnection {
         fn agent_id(&self) -> AgentId {
             AgentId::new("close-capable")
-        }
-
-        fn telemetry_id(&self) -> SharedString {
-            "close-capable".into()
         }
 
         fn new_session(

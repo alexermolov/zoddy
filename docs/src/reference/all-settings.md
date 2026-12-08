@@ -5510,48 +5510,12 @@ List of `integer` column numbers
 - `enabled`: Whether tasks are enabled
 - `prefer_lsp`: Whether to prefer LSP-provided tasks over Zed language extension ones
 
-## Telemetry
+## AI Provider Data Retention
 
-- Description: Control what info is collected by Zed.
-- Setting: `telemetry`
-- Default:
-
-```json [settings]
-{
-  "telemetry": {
-    "diagnostics": true,
-    "metrics": true,
-    "anthropic_retention": false
-  }
-}
-```
-
-**Options**
-
-### Diagnostics
-
-- Description: Setting for sending debug-related data, such as crash reports.
-- Setting: `diagnostics`
-- Default: `true`
-
-**Options**
-
-`boolean` values
-
-### Metrics
-
-- Description: Setting for sending anonymized usage data, such as what languages you're using Zed with.
-- Setting: `metrics`
-- Default: `true`
-
-**Options**
-
-`boolean` values
-
-### Anthropic Retention {#telemetry-anthropic-retention}
+### Anthropic Retention
 
 - Description: Allow requests to Anthropic models that cannot be offered with Zero Data Retention.
-- Setting: `anthropic_retention`
+- Setting: `telemetry.anthropic_retention`
 - Default: `false`
 
 **Options**
@@ -7090,7 +7054,6 @@ See [Agent Panel](#agent-panel) for width, flexible sizing, and Threads Sidebar 
 | `single_file_review`                   | `false`                                         | Show edit-review controls in individual files as well as the review multibuffer.                                  |
 | `auto_compact.enabled`                 | `true`                                          | Summarize earlier messages automatically at the configured context threshold.                                     |
 | `auto_compact.threshold`               | `"90%"`                                         | Percentage of context capacity, positive tokens-used count, or negative tokens-remaining count.                   |
-| `enable_feedback`                      | `true`                                          | Show feedback controls where supported and permitted by organization policy.                                      |
 | `inline_assistant_use_streaming_tools` | `true`                                          | Use streaming tools for inline assists when supported by the selected model.                                      |
 | `commit_message_include_project_rules` | `true`                                          | Include project instruction files when generating Git commit messages.                                            |
 | `notify_when_agent_waiting`            | `"primary_screen"`                              | Notification display: `"primary_screen"`, `"all_screens"`, or `"never"`.                                          |

@@ -1316,7 +1316,6 @@
       "threshold": "90%",
     },
     // When enabled, show voting thumbs for feedback on agent edits.
-    "enable_feedback": true,
     "default_profile": "write",
     "profiles": {
       "write": {

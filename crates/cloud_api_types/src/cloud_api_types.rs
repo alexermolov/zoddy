@@ -72,7 +72,6 @@ pub struct OrganizationUiPermissions {
 #[derive(Debug, PartialEq, Serialize, Deserialize)]
 pub struct OrganizationConfiguration {
     pub is_zed_model_provider_enabled: bool,
-    pub is_agent_thread_feedback_enabled: bool,
     pub is_collaboration_enabled: bool,
     pub edit_prediction: OrganizationEditPredictionConfiguration,
 }
@@ -94,25 +93,6 @@ pub struct CreateLlmTokenBody {
 #[derive(Debug, PartialEq, Clone, Serialize, Deserialize)]
 pub struct CreateLlmTokenResponse {
     pub token: LlmToken,
-}
-
-#[derive(Debug, PartialEq, Serialize, Deserialize)]
-pub struct SubmitAgentThreadFeedbackBody {
-    pub organization_id: OrganizationId,
-    pub agent: String,
-    pub session_id: String,
-    pub parent_session_id: Option<String>,
-    pub rating: String,
-    pub thread: serde_json::Value,
-}
-
-#[derive(Debug, PartialEq, Serialize, Deserialize)]
-pub struct SubmitAgentThreadFeedbackCommentsBody {
-    pub organization_id: OrganizationId,
-    pub agent: String,
-    pub session_id: String,
-    pub comments: String,
-    pub thread: serde_json::Value,
 }
 
 #[derive(Debug, PartialEq, Serialize, Deserialize)]

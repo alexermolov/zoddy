@@ -7198,10 +7198,6 @@ mod tests {
             agent::ZODDY_AGENT_ID.clone()
         }
 
-        fn telemetry_id(&self) -> SharedString {
-            "session-tracking-test".into()
-        }
-
         fn new_session(
             self: Rc<Self>,
             project: Entity<Project>,
@@ -11926,7 +11922,6 @@ mod tests {
         let connection = StubAgentConnection::new()
             .with_supports_load_session(true)
             .with_agent_id("loadable-stub".into())
-            .with_telemetry_id("loadable-stub".into());
         let mut session_ids = Vec::new();
         let mut thread_ids = Vec::new();
 
@@ -12006,7 +12001,6 @@ mod tests {
         let connection = StubAgentConnection::new()
             .with_supports_load_session(true)
             .with_agent_id("loadable-stub".into())
-            .with_telemetry_id("loadable-stub".into());
         let mut session_ids = Vec::new();
 
         for _ in 0..2 {
@@ -12088,7 +12082,6 @@ mod tests {
         let connection = StubAgentConnection::new()
             .with_supports_load_session(true)
             .with_agent_id("loadable-stub".into())
-            .with_telemetry_id("loadable-stub".into());
         let (session_id, thread_id) =
             open_generating_thread_with_loadable_connection(&panel, &connection, &mut cx);
 
@@ -12137,7 +12130,6 @@ mod tests {
         let loadable_connection = StubAgentConnection::new()
             .with_supports_load_session(true)
             .with_agent_id("loadable-stub".into())
-            .with_telemetry_id("loadable-stub".into());
         let mut loadable_session_ids = Vec::new();
         let mut loadable_thread_ids = Vec::new();
 
@@ -13891,7 +13883,6 @@ mod tests {
         };
         let connection_b = StubAgentConnection::new()
             .with_agent_id("my-custom-agent".into())
-            .with_telemetry_id("my-custom-agent".into());
         connection_b.set_next_prompt_updates(vec![acp::SessionUpdate::AgentMessageChunk(
             acp::ContentChunk::new("response b".into()),
         )]);
@@ -14174,10 +14165,6 @@ mod tests {
     impl AgentConnection for DisassociationTrackingConnection {
         fn agent_id(&self) -> AgentId {
             agent::ZODDY_AGENT_ID.clone()
-        }
-
-        fn telemetry_id(&self) -> SharedString {
-            "disassociation-tracking-test".into()
         }
 
         fn new_session(

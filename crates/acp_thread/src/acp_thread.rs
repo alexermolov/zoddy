@@ -6594,23 +6594,7 @@ impl AcpThread {
         cx: &mut Context<Self>,
     ) -> Result<(), acp_v1::Error> {
         let status = ToolCallStatus::from_reported(tool_status_from_v1(tool_call.status).as_ref());
-        if let Some(status) = status {
-            self.report_tool_call_completed(status);
-        }
         self.upsert_tool_call_inner(tool_call.into(), status, cx)
-    }
-
-    fn report_tool_call_completed(&self, status: ToolCallStatus) {
-        let agent_telemetry_id = self.connection().telemetry_id();
-        let session = self.session_id();
-        let parent_session_id = self.parent_session_id();
-        if let ToolCallStatus::Completed | ToolCallStatus::Failed = status {
-            let status = if matches!(status, ToolCallStatus::Completed) {
-                "completed"
-            } else {
-                "failed"
-            };
-        }
     }
 
     fn upsert_tool_call_inner(
@@ -6728,9 +6712,6 @@ impl AcpThread {
         cx: &mut Context<Self>,
     ) -> Result<()> {
         let locations_changed = !patch.locations.is_undefined();
-        if let Some(status) = ToolCallStatus::from_reported(patch.status.value()) {
-            self.report_tool_call_completed(status);
-        }
         let languages = self.project.read(cx).languages().clone();
         let terminals = ToolTerminalResolver {
             terminals: &self.terminals,
@@ -22126,10 +22107,6 @@ mod tests {
     impl AgentConnection for FakeAgentConnection {
         fn agent_id(&self) -> AgentId {
             AgentId::new("fake")
-        }
-
-        fn telemetry_id(&self) -> SharedString {
-            "fake".into()
         }
 
         fn auth_methods(&self) -> &[acp_v2::AuthMethod] {

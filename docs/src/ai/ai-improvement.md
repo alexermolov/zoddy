@@ -54,11 +54,6 @@ may store:
 If you do not rate responses or submit feedback, Zed does not store Customer Data
 related to your AI feature usage for improvement.
 
-Telemetry related to Zed's AI features is collected separately. This includes
-metadata such as the AI feature being used and high-level interactions with the
-feature to understand performance, such as agent response time or edit acceptance
-and rejection. See [Telemetry](../telemetry.md) for details.
-
 Collected feedback data is stored in Snowflake. Zed periodically reviews this
 data to refine prompts, tools, and product behavior. Stored feedback data is
 anonymized and stripped of sensitive information such as access tokens, user IDs,

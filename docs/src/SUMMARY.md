@@ -89,7 +89,6 @@
 
 - [Worktree Trust](./worktree-trust.md)
 - [Privacy for Business](./business/privacy.md)
-- [Telemetry](./telemetry.md)
 - [SOC2](./soc2.md)
 
 # Platform Support

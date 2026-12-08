@@ -89,12 +89,6 @@ pub(crate) fn maximum_retry_delay_with_jitter(delay: Duration) -> Duration {
     delay.checked_add(maximum_jitter).unwrap_or(Duration::MAX)
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
-pub struct ProjectSnapshot {
-    pub worktree_snapshots: Vec<project::telemetry_snapshot::TelemetryWorktreeSnapshot>,
-    pub timestamp: DateTime<Utc>,
-}
-
 pub struct RulesLoadingError {
     pub message: SharedString,
 }
@@ -3298,10 +3292,6 @@ impl acp_thread::AgentConnection for NativeAgentConnection {
         ZODDY_AGENT_ID.clone()
     }
 
-    fn telemetry_id(&self) -> SharedString {
-        "zed".into()
-    }
-
     fn new_session(
         self: Rc<Self>,
         project: Entity<Project>,
@@ -3416,10 +3406,6 @@ impl acp_thread::AgentConnection for NativeAgentConnection {
         Some(Rc::new(NativeAgentSessionList::new(thread_store, cx)) as _)
     }
 
-    fn telemetry(&self) -> Option<Rc<dyn acp_thread::AgentTelemetry>> {
-        Some(Rc::new(self.clone()) as Rc<dyn acp_thread::AgentTelemetry>)
-    }
-
     fn into_any(self: Rc<Self>) -> Rc<dyn Any> {
         self
     }
@@ -3514,23 +3500,6 @@ impl NativeAgentConnection {
                 agent.mark_execution_history_prepared(&prepared_session_id)
             })??;
             thread.update(cx, |thread, cx| thread.send_existing(cx))
-        })
-    }
-}
-
-impl acp_thread::AgentTelemetry for NativeAgentConnection {
-    fn thread_data(
-        &self,
-        session_id: &acp_v2::SessionId,
-        cx: &mut App,
-    ) -> Task<Result<serde_json::Value>> {
-        let Some(session) = self.0.read(cx).sessions.get(session_id) else {
-            return Task::ready(Err(anyhow!("Session not found")));
-        };
-
-        let task = session.thread.read(cx).to_db(cx);
-        cx.background_spawn(async move {
-            serde_json::to_value(task.await).context("Failed to serialize thread")
         })
     }
 }

@@ -484,7 +484,6 @@ message Envelope {
     ResolveDocumentLinkResponse resolve_document_link_response = 456;
     GitWorktreeCreatedAt git_worktree_created_at = 457;
     GitWorktreeCreatedAtResponse git_worktree_created_at_response = 458;
-    TelemetryEvent telemetry_event = 459;
     ResolveCodeAction resolve_code_action = 460;
     ResolveCodeActionResponse resolve_code_action_response = 461;
     TrashProjectEntry trash_project_entry = 466;
@@ -558,6 +557,7 @@ message Envelope {
   reserved 397 to 398;
   reserved 406 to 408;
   reserved 433 to 439;
+  reserved 459;
 }
 
 message Hello {
