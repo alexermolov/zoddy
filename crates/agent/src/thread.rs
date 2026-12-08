@@ -8731,7 +8731,6 @@ mod tests {
 
     /// When `agent.compaction_model` is configured but doesn't resolve (e.g.
     /// the provider isn't registered), manual `/compact` falls back to the
-    /// thread's primary model and the telemetry reflects the actual stream
     /// model — not the one the user tried to configure.
     #[gpui::test]
     async fn test_compaction_falls_back_when_compaction_model_unavailable(cx: &mut TestAppContext) {

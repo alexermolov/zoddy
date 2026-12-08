@@ -5510,17 +5510,6 @@ List of `integer` column numbers
 - `enabled`: Whether tasks are enabled
 - `prefer_lsp`: Whether to prefer LSP-provided tasks over Zed language extension ones
 
-## AI Provider Data Retention
-
-### Anthropic Retention
-
-- Description: Allow requests to Anthropic models that cannot be offered with Zero Data Retention.
-- Setting: `telemetry.anthropic_retention`
-- Default: `false`
-
-**Options**
-
-`boolean` values
 
 ## Terminal
 

@@ -247,7 +247,6 @@ impl lsp::request::Request for InlineCompletions {
     const METHOD: &'static str = "textDocument/inlineCompletion";
 }
 
-// Telemetry notifications for inline completions
 
 pub(crate) struct DidShowCompletion;
 

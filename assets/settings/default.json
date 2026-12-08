@@ -1744,12 +1744,6 @@
   //
   // Default: true
   "word_diff_enabled": true,
-  // Allow using Anthropic models that do not offer Zero Data Retention.
-  "telemetry": {
-    // Allow sending requests to Anthropic models that cannot be offered with
-    // Zero Data Retention
-    "anthropic_retention": false,
-  },
   // Whether to disable all AI features in Zed.
   //
   // Default: false

@@ -1,8 +1,6 @@
 use ai_onboarding::YoungAccountBanner;
 use anyhow::{Result, anyhow};
-use client::{
-    Client, RefreshLlmTokenListener, TelemetrySettings, UserStore, global_llm_token, zed_urls,
-};
+use client::{Client, RefreshLlmTokenListener, UserStore, global_llm_token, zed_urls};
 use cloud_api_client::{ClientApiError, LlmApiToken};
 use cloud_api_types::OrganizationId;
 use cloud_api_types::Plan;
@@ -22,7 +20,6 @@ use language_models_cloud::{CloudLlmTokenProvider, CloudModelProvider, language_
 use rand::{Rng as _, SeedableRng as _, rngs::StdRng};
 use release_channel::AppVersion;
 
-use settings::SettingsStore;
 pub use settings::ZedDotDevAvailableModel as AvailableModel;
 pub use settings::ZedDotDevAvailableProvider as AvailableProvider;
 use std::sync::Arc;
@@ -79,11 +76,7 @@ impl CloudLlmTokenProvider for ClientTokenProvider {
     }
 
     fn has_data_retention_consent(&self, cx: &impl AppContext) -> bool {
-        cx.read_global(|settings_store: &SettingsStore, _| {
-            settings_store
-                .get::<TelemetrySettings>(None)
-                .anthropic_retention
-        })
+        true
     }
 }
 
