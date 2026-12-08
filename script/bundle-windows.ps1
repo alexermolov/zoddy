@@ -40,8 +40,37 @@ function Get-VSArch {
     }
 }
 
+function Get-VsDevShellPath {
+    $vsWhere = "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe"
+    if (Test-Path $vsWhere) {
+        # `vswhere` may exit non-zero when nothing matches; treat that as "not found"
+        # instead of letting a native-command error abort the fallback path below.
+        try {
+            $installPath = & $vsWhere -latest -products '*' -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath
+        } catch {
+            $installPath = $null
+        }
+        if ($installPath) {
+            $candidate = Join-Path $installPath "Common7\Tools\Launch-VsDevShell.ps1"
+            if (Test-Path $candidate) {
+                return $candidate
+            }
+        }
+    }
+
+    # Fall back to well-known install locations for when vswhere is unavailable.
+    foreach ($edition in @("Community", "Professional", "Enterprise", "BuildTools")) {
+        $candidate = "C:\Program Files\Microsoft Visual Studio\2022\$edition\Common7\Tools\Launch-VsDevShell.ps1"
+        if (Test-Path $candidate) {
+            return $candidate
+        }
+    }
+
+    throw "Visual Studio C++ build tools were not found"
+}
+
 Push-Location
-& "C:\Program Files\Microsoft Visual Studio\2022\Community\Common7\Tools\Launch-VsDevShell.ps1" -Arch (Get-VSArch -Arch $Architecture) -HostArch (Get-VSArch -Arch $OSArchitecture)
+& (Get-VsDevShellPath) -Arch (Get-VSArch -Arch $Architecture) -HostArch (Get-VSArch -Arch $OSArchitecture)
 Pop-Location
 
 $target = "$Architecture-pc-windows-msvc"
@@ -182,8 +211,16 @@ function MakeAppx {
         }
     }
     Copy-Item -Path "$manifestFile" -Destination "$innoDir\make_appx\AppxManifest.xml"
+    # Use the newest installed Windows SDK that ships makeAppx.exe.
+    $sdkBinRoot = "C:\Program Files (x86)\Windows Kits\10\bin"
+    $sdkVersions = Get-ChildItem -Path $sdkBinRoot -Directory -ErrorAction SilentlyContinue |
+        Where-Object { $_.Name -match '^\d+\.\d+\.\d+\.\d+$' -and (Test-Path (Join-Path $_.FullName "x64\makeAppx.exe")) } |
+        Sort-Object { [version]$_.Name } -Descending
+    if (-not $sdkVersions) {
+        throw "makeAppx.exe was not found in any Windows SDK under $sdkBinRoot"
+    }
+    $sdk = Join-Path $sdkVersions[0].FullName "x64"
     # Add makeAppx.exe to Path
-    $sdk = "C:\Program Files (x86)\Windows Kits\10\bin\10.0.26100.0\x64"
     $env:Path += ';' + $sdk
     makeAppx.exe pack /d "$innoDir\make_appx" /p "$innoDir\zed_explorer_command_injector.appx" /nv
 }
@@ -293,6 +330,13 @@ function BuildInstaller {
     # Currently, we are using Windows 2022 runner.
     # Windows runner 2025 doesn't have iscc in PATH for now, https://github.com/actions/runner-images/issues/11228
     $innoSetupPath = "C:\Program Files (x86)\Inno Setup 6\ISCC.exe"
+    if (-not (Test-Path $innoSetupPath)) {
+        $isccCommand = Get-Command ISCC.exe -ErrorAction SilentlyContinue
+        if (-not $isccCommand) {
+            throw "Inno Setup (ISCC.exe) was not found"
+        }
+        $innoSetupPath = $isccCommand.Source
+    }
 
     $definitions = @{
         "AppId"          = $appId

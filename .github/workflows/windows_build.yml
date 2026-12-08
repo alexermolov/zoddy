@@ -22,20 +22,12 @@ jobs:
         [System.IO.File]::AppendAllText($env:GITHUB_PATH, "$cargoBin`n")
         & "$cargoBin\rustup.exe" toolchain install
       shell: pwsh
-    - name: windows_build::build_release
-      run: |-
-        $vsWhere = "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe"
-        $vsInstallPath = & $vsWhere -latest -products '*' -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath
-        if (-not $vsInstallPath) {
-            throw "Visual Studio C++ build tools were not found"
-        }
-        $vsDevShell = Join-Path $vsInstallPath "Common7\Tools\Launch-VsDevShell.ps1"
-        & $vsDevShell -Arch amd64 -HostArch amd64
-        cargo build --locked --release --package zoddy
+    - name: windows_build::bundle_installer
+      run: script/bundle-windows.ps1 -Architecture x86_64
       shell: pwsh
-    - name: windows_build::upload_executable
+    - name: windows_build::upload_installer
       uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
       with:
         name: zoddy-windows-x86_64
-        path: target/release/zoddy.exe
+        path: target/Zed-x86_64.exe
         if-no-files-found: error
