@@ -1,0 +1,3 @@
+#!/usr/bin/env bash
+
+cargo build -p zoddy && cargo run -p cli -- --foreground --zoddy=${CARGO_TARGET_DIR:-target}/debug/zoddy "$@"
