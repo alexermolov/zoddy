@@ -1858,17 +1858,6 @@ impl ThreadView {
         cx: &App,
     ) {
         let thread = self.thread.read(cx);
-        telemetry::event!(
-            "Agent Turn Completed",
-            agent = thread.connection().telemetry_id(),
-            session = thread.session_id().clone(),
-            parent_session_id = thread.parent_session_id().map(|id| id.to_string()),
-            model = self.current_model_id(cx),
-            mode = self.current_mode_id(cx),
-            status = Self::activity_completion_status(stop_reason.as_ref()),
-            turn_time_ms = duration.unwrap_or_default().as_millis(),
-            side = crate::agent_sidebar_side(cx)
-        );
     }
 
     fn activity_completion_status(stop_reason: Option<&acp_v2::StopReason>) -> &'static str {
@@ -2239,12 +2228,6 @@ impl ThreadView {
 
         self.last_token_limit_telemetry = Some(ratio);
 
-        telemetry::event!(
-            "Agent Token Limit Warning",
-            agent = agent_telemetry_id,
-            session_id = session_id,
-            kind = kind,
-        );
     }
 
     // sending
@@ -2557,15 +2540,6 @@ impl ThreadView {
                 });
                 drop(guard);
 
-                telemetry::event!(
-                    "Agent Message Sent",
-                    agent = agent_telemetry_id,
-                    session = session_id,
-                    parent_session_id = parent_session_id.as_ref().map(|id| id.to_string()),
-                    model = model_id,
-                    mode = mode_id,
-                    side = side
-                );
 
                 if is_native_command {
                     thread.send_command(contents, cx)
@@ -2586,17 +2560,6 @@ impl ThreadView {
             drop(_stop_turn);
             if !uses_reported_activity {
                 let status = if res.is_ok() { "success" } else { "failure" };
-                telemetry::event!(
-                    "Agent Turn Completed",
-                    agent = agent_telemetry_id,
-                    session = session_id,
-                    parent_session_id = parent_session_id.as_ref().map(|id| id.to_string()),
-                    model = model_id,
-                    mode = mode_id,
-                    status,
-                    turn_time_ms,
-                    side = side
-                );
             }
             this.update(cx, |this, cx| {
                 // Cancellation can return control to the UI before this response settles.
@@ -2794,15 +2757,6 @@ impl ThreadView {
             .parent_session_id()
             .map(|id| id.to_string());
 
-        telemetry::event!(
-            "Agent Panel Error Shown",
-            agent = agent_telemetry_id,
-            session_id = session_id,
-            parent_session_id = parent_session_id,
-            kind = error_kind,
-            acp_error_code = acp_error_code,
-            message = message,
-        );
     }
 
     pub fn cancel_generation(&mut self, cx: &mut Context<Self>) {
@@ -2931,7 +2885,7 @@ impl ThreadView {
             if has_earlier_edits {
                 thread.update(cx, |thread, cx| {
                     thread.action_log().update(cx, |action_log, cx| {
-                        action_log.keep_all_edits(None, cx);
+                        action_log.keep_all_edits(cx);
                     });
                 });
             }
@@ -3942,23 +3896,17 @@ impl ThreadView {
 
     pub fn keep_all(&mut self, _: &KeepAll, _window: &mut Window, cx: &mut Context<Self>) {
         let thread = &self.thread;
-        let telemetry = ActionLogTelemetry::from(thread.read(cx));
         let action_log = thread.read(cx).action_log().clone();
-        action_log.update(cx, |action_log, cx| {
-            action_log.keep_all_edits(Some(telemetry), cx)
-        });
+        action_log.update(cx, |action_log, cx| action_log.keep_all_edits(cx));
     }
 
     pub fn reject_all(&mut self, _: &RejectAll, _window: &mut Window, cx: &mut Context<Self>) {
         let thread = &self.thread;
-        let telemetry = ActionLogTelemetry::from(thread.read(cx));
         let action_log = thread.read(cx).action_log().clone();
         let has_changes = action_log.read(cx).changed_buffers(cx).next().is_some();
 
         action_log
-            .update(cx, |action_log, cx| {
-                action_log.reject_all_edits(Some(telemetry), cx)
-            })
+            .update(cx, |action_log, cx| action_log.reject_all_edits(cx))
             .detach();
 
         if has_changes {
@@ -4037,7 +3985,6 @@ impl ThreadView {
             })
             .ok();
 
-        telemetry::event!("Follow Agent Selected", following = !following);
     }
 
     fn callout_border_position(&self) -> CalloutBorderPosition {
@@ -4120,7 +4067,6 @@ impl ThreadView {
     ) -> Option<AnyElement> {
         let thread = self.thread.read(cx);
         let action_log = thread.action_log();
-        let telemetry = ActionLogTelemetry::from(thread);
         let changed_buffers = action_log.read(cx).changed_buffers(cx).collect::<Vec<_>>();
         let plan = thread.plan().filter(|plan| !plan.is_empty(cx));
         let has_plan = plan.is_some();
@@ -4212,7 +4158,6 @@ impl ThreadView {
                             .when(edits_expanded, |parent| {
                                 parent.child(self.render_edited_files(
                                     action_log,
-                                    telemetry.clone(),
                                     &changed_buffers,
                                     pending_edits,
                                     cx,
@@ -4237,7 +4182,6 @@ impl ThreadView {
     fn render_edited_files(
         &self,
         action_log: &Entity<ActionLog>,
-        telemetry: ActionLogTelemetry,
         changed_buffers: &[(Entity<Buffer>, Entity<BufferDiff>)],
         pending_edits: bool,
         cx: &Context<Self>,
@@ -4318,7 +4262,6 @@ impl ThreadView {
                             index,
                             buffer,
                             action_log,
-                            &telemetry,
                             pending_edits,
                             editor_bg_color,
                             cx,
@@ -4386,7 +4329,6 @@ impl ThreadView {
         index: usize,
         buffer: &Entity<Buffer>,
         action_log: &Entity<ActionLog>,
-        telemetry: &ActionLogTelemetry,
         pending_edits: bool,
         editor_bg_color: Hsla,
         cx: &Context<Self>,
@@ -4424,7 +4366,6 @@ impl ThreadView {
                     .on_click({
                         let buffer = buffer.clone();
                         let action_log = action_log.clone();
-                        let telemetry = telemetry.clone();
                         move |_, _, cx| {
                             action_log.update(cx, |action_log, cx| {
                                 action_log
@@ -4433,7 +4374,6 @@ impl ThreadView {
                                         vec![Anchor::min_max_range_for_buffer(
                                             buffer.read(cx).remote_id(),
                                         )],
-                                        Some(telemetry.clone()),
                                         cx,
                                     )
                                     .0
@@ -4449,13 +4389,11 @@ impl ThreadView {
                     .on_click({
                         let buffer = buffer.clone();
                         let action_log = action_log.clone();
-                        let telemetry = telemetry.clone();
                         move |_, _, cx| {
                             action_log.update(cx, |action_log, cx| {
                                 action_log.keep_edits_in_range(
                                     buffer.clone(),
                                     Anchor::min_max_range_for_buffer(buffer.read(cx).remote_id()),
-                                    Some(telemetry.clone()),
                                     cx,
                                 );
                             })
@@ -12744,7 +12682,6 @@ impl ThreadView {
                                                 this.toggle_subagent_card_expansion(&card_id, cx);
                                             this.materialize_tool_call_views(entry_ix, window, cx);
                                             this.refresh_thread_search(window, cx);
-                                            telemetry::event!("Subagent Toggled", expanded);
                                             cx.notify();
                                         }
                                     }))
@@ -12769,7 +12706,6 @@ impl ThreadView {
                                         |this, thread| {
                                             this.on_click(cx.listener(
                                                 move |this, _event, _window, cx| {
-                                                    telemetry::event!("Subagent Stopped");
                                                     this.cancel_thread(&thread, cx).detach();
                                                 },
                                             ))
@@ -12820,7 +12756,6 @@ impl ThreadView {
                     )
                     .tooltip(Tooltip::text("Make Subagent Full Screen"))
                     .on_click(cx.listener(move |this, _event, window, cx| {
-                        telemetry::event!("Subagent Maximized");
                         this.server_view
                             .update(cx, |this, cx| {
                                 this.navigate_to_thread(nav_session_id.clone(), window, cx);

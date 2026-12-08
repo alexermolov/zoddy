@@ -6,7 +6,7 @@ use acp_thread::{
     SelectedPermissionOutcome, ThreadStatus, ToolCall, ToolCallContent, ToolCallStatus,
 };
 use acp_thread::{AgentConnection, Plan, PlanContent};
-use action_log::{ActionLog, ActionLogTelemetry, DiffStats};
+use action_log::{ActionLog, DiffStats};
 use agent::{NativeAgentServer, NoModelConfiguredError, ThreadStore};
 use agent_client_protocol::v2::schema as acp_v2;
 #[cfg(test)]
@@ -648,12 +648,6 @@ impl Conversation {
         let agent_telemetry_id = thread.read(cx).connection().telemetry_id();
         let session_id = thread.read(cx).session_id().clone();
 
-        telemetry::event!(
-            "Agent Tool Call Authorized",
-            agent = agent_telemetry_id,
-            session = session_id,
-            option = outcome.option_kind
-        );
 
         thread.update(cx, |thread, cx| {
             thread.authorize_permission_request(request_id, outcome, cx);
@@ -1416,13 +1410,6 @@ impl ConversationView {
             })
             .log_err();
 
-            telemetry::event!(
-                "Agent Thread Started",
-                agent = connection.telemetry_id(),
-                source = source.as_str(),
-                side = side,
-                thread_location = thread_location
-            );
 
             if preflight_new_session
                 && resume_session_id.is_none()
@@ -2553,19 +2540,6 @@ impl ConversationView {
                     }
                     .await;
 
-                    match &result {
-                        Ok(_) => telemetry::event!(
-                            "Authenticate Agent Succeeded",
-                            agent = agent_telemetry_id
-                        ),
-                        Err(_) => {
-                            telemetry::event!(
-                                "Authenticate Agent Failed",
-                                agent = agent_telemetry_id,
-                            )
-                        }
-                    }
-
                     this.update_in(cx, |this, window, cx| {
                         if let Err(err) = result {
                             this.authentication_failed(err, cx);
@@ -2588,16 +2562,6 @@ impl ConversationView {
         self.auth_task = Some(cx.spawn_in(window, {
             async move |this, cx| {
                 let result = authenticate.await;
-
-                match &result {
-                    Ok(_) => telemetry::event!(
-                        "Authenticate Agent Succeeded",
-                        agent = agent_telemetry_id
-                    ),
-                    Err(_) => {
-                        telemetry::event!("Authenticate Agent Failed", agent = agent_telemetry_id,)
-                    }
-                }
 
                 this.update_in(cx, |this, window, cx| {
                     if let Err(err) = result {
@@ -2952,11 +2916,6 @@ impl ConversationView {
                         })
                         .on_click({
                             cx.listener(move |this, _, window, cx| {
-                                telemetry::event!(
-                                    "Authenticate Agent Started",
-                                    agent = agent_telemetry_id,
-                                    method = method_id.0
-                                );
 
                                 this.authenticate(method_id.clone(), window, cx)
                             })
@@ -3369,12 +3328,6 @@ impl ConversationView {
 
         let agent_name = self.agent.agent_id();
 
-        telemetry::event!(
-            "Agent Panel Error Shown",
-            agent = agent_name,
-            kind = error_kind,
-            message = error.to_string(),
-        );
     }
 
     fn copy_saved_input_button(&self, cx: &mut Context<Self>) -> impl IntoElement {

@@ -7,7 +7,6 @@ use axum::{
     routing::get,
 };
 
-use collab::api::CloudflareIpCountryHeader;
 use collab::{
     AppState, Config, Result, api::fetch_extensions_from_blob_store_periodically, db, env,
     executor::Executor,
@@ -88,9 +87,7 @@ async fn main() -> Result<()> {
                 if mode.is_api() {
                     fetch_extensions_from_blob_store_periodically(state.clone());
 
-                    app = app
-                        .merge(collab::api::events::router())
-                        .merge(collab::api::extensions::router())
+                    app = app.merge(collab::api::extensions::router())
                 }
 
                 app = app.layer(Extension(state.clone()));
@@ -104,16 +101,10 @@ async fn main() -> Result<()> {
                             .get::<MatchedPath>()
                             .map(MatchedPath::as_str);
 
-                        let geoip_country_code = request
-                            .headers()
-                            .typed_get::<CloudflareIpCountryHeader>()
-                            .map(|header| header.to_string());
-
                         tracing::info_span!(
                             "http_request",
                             method = ?request.method(),
                             matched_path,
-                            geoip_country_code,
                             user_id = tracing::field::Empty,
                             login = tracing::field::Empty,
                             authn.jti = tracing::field::Empty,

@@ -1651,13 +1651,6 @@ impl Editor {
             true => "Edit Prediction Accepted",
             false => "Edit Prediction Discarded",
         };
-        telemetry::event!(
-            event_type,
-            provider = provider.name(),
-            prediction_id = id,
-            suggestion_accepted = accepted,
-            file_extension = extension,
-        );
     }
 
     fn open_editor_at_anchor(

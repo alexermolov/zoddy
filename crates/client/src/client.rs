@@ -3,7 +3,7 @@ pub mod test;
 
 mod llm_token;
 mod proxy;
-pub mod telemetry;
+pub mod system_info;
 pub mod user;
 pub mod zed_urls;
 
@@ -48,7 +48,6 @@ use std::{
     time::{Duration, Instant},
 };
 use std::{cmp, pin::Pin};
-use telemetry::Telemetry;
 use thiserror::Error;
 use tokio::net::TcpStream;
 use url::Url;
@@ -56,7 +55,6 @@ use util::{ConnectionResult, ResultExt};
 
 pub use llm_token::*;
 pub use rpc::*;
-pub use telemetry_events::Event;
 pub use user::*;
 
 static ZODDY_SERVER_URL: LazyLock<Option<String>> =
@@ -205,7 +203,6 @@ pub struct Client {
     peer: Arc<Peer>,
     http: Arc<HttpClientWithUrl>,
     cloud_client: Arc<CloudApiClient>,
-    telemetry: Arc<Telemetry>,
     credentials_provider: ClientCredentialsProvider,
     state: RwLock<ClientState>,
     handler_set: Mutex<ProtoMessageHandlerSet>,
@@ -532,8 +529,6 @@ impl<T: 'static> Drop for PendingEntitySubscription<T> {
 
 #[derive(Copy, Clone, Deserialize, Debug, RegisterSetting)]
 pub struct TelemetrySettings {
-    pub diagnostics: bool,
-    pub metrics: bool,
     pub anthropic_retention: bool,
 }
 
@@ -541,8 +536,6 @@ impl settings::Settings for TelemetrySettings {
     fn from_settings(content: &SettingsContent) -> Self {
         let telemetry = content.telemetry.as_ref().unwrap();
         Self {
-            diagnostics: telemetry.diagnostics.unwrap(),
-            metrics: telemetry.metrics.unwrap(),
             anthropic_retention: telemetry.anthropic_retention.unwrap(),
         }
     }
@@ -550,14 +543,13 @@ impl settings::Settings for TelemetrySettings {
 
 impl Client {
     pub fn new(
-        clock: Arc<dyn SystemClock>,
+        _clock: Arc<dyn SystemClock>,
         http: Arc<HttpClientWithUrl>,
         cx: &mut App,
     ) -> Arc<Self> {
         Arc::new(Self {
             id: AtomicU64::new(0),
             peer: Peer::new(0),
-            telemetry: Telemetry::new(clock, http.clone(), cx),
             cloud_client: Arc::new(CloudApiClient::new(http.clone())),
             http,
             credentials_provider: ClientCredentialsProvider::new(cx),
@@ -728,7 +720,6 @@ impl Client {
                 }));
             }
             Status::SignedOut | Status::UpgradeRequired => {
-                self.telemetry.set_authenticated_user_info(None, false);
                 state._reconnect_task.take();
                 state._cloud_connection_task.take();
             }
@@ -1324,8 +1315,6 @@ impl Client {
         let user_agent = http.user_agent().cloned();
         let credentials = credentials.clone();
         let rpc_url = self.rpc_url(http, release_channel);
-        let system_id = self.telemetry.system_id();
-        let metrics_id = self.telemetry.metrics_id();
         cx.spawn(async move |cx| {
             use HttpOrHttps::*;
 
@@ -1392,13 +1381,6 @@ impl Client {
             if let Some(user_agent) = user_agent {
                 request_headers.insert(http::header::USER_AGENT, user_agent);
             }
-            if let Some(system_id) = system_id {
-                request_headers.insert("x-zed-system-id", HeaderValue::from_str(&system_id)?);
-            }
-            if let Some(metrics_id) = metrics_id {
-                request_headers.insert("x-zed-metrics-id", HeaderValue::from_str(&metrics_id)?);
-            }
-
             let (stream, _) = async_tungstenite::tokio::client_async_tls_with_connector_and_config(
                 request,
                 stream,
@@ -1467,7 +1449,6 @@ impl Client {
                     struct NativeAppSignInQueryParams {
                         native_app_port: u16,
                         native_app_public_key: String,
-                        system_id: Option<Arc<str>>,
                     }
 
                     // Open the Zed sign-in page in the user's browser, with query parameters that indicate
@@ -1477,7 +1458,6 @@ impl Client {
                         serde_urlencoded::to_string(&NativeAppSignInQueryParams {
                             native_app_port: port,
                             native_app_public_key: public_key,
-                            system_id: this.telemetry.system_id(),
                         })?
                     ));
 
@@ -1598,10 +1578,9 @@ impl Client {
         llm_token: &LlmApiToken,
         organization_id: OrganizationId,
     ) -> Result<String, ClientApiError> {
-        let system_id = self.telemetry().system_id().map(|x| x.to_string());
         let cloud_client = self.cloud_client();
         let result = llm_token
-            .cached(&cloud_client, system_id, organization_id)
+            .cached(&cloud_client, None, organization_id)
             .await;
         if let Err(ClientApiError::Unauthorized) = result {
             self.request_sign_out();
@@ -1639,10 +1618,9 @@ impl Client {
         llm_token: &LlmApiToken,
         organization_id: OrganizationId,
     ) -> Result<String, ClientApiError> {
-        let system_id = self.telemetry().system_id().map(|x| x.to_string());
         let cloud_client = self.cloud_client();
         let result = llm_token
-            .refresh(&cloud_client, system_id, organization_id)
+            .refresh(&cloud_client, None, organization_id)
             .await;
         if let Err(ClientApiError::Unauthorized) = result {
             self.request_sign_out();
@@ -1655,10 +1633,9 @@ impl Client {
         llm_token: &LlmApiToken,
         organization_id: OrganizationId,
     ) -> Result<String, ClientApiError> {
-        let system_id = self.telemetry().system_id().map(|x| x.to_string());
         let cloud_client = self.cloud_client();
         let result = llm_token
-            .clear_and_refresh(&cloud_client, system_id, organization_id)
+            .clear_and_refresh(&cloud_client, None, organization_id)
             .await;
         if let Err(ClientApiError::Unauthorized) = result {
             self.request_sign_out();
@@ -1843,9 +1820,6 @@ impl Client {
         });
     }
 
-    pub fn telemetry(&self) -> &Arc<Telemetry> {
-        &self.telemetry
-    }
 }
 
 impl ProtoClient for Client {

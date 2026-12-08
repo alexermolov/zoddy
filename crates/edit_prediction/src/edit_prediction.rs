@@ -50,7 +50,7 @@ use language::{
 use project::{DisableAiSettings, Project, ProjectPath, WorktreeId};
 use release_channel::AppVersion;
 use semver::Version;
-use serde::de::DeserializeOwned;
+use serde::{Deserialize, Serialize, de::DeserializeOwned};
 use settings::{
     EditPredictionDataCollectionChoice, EditPredictionProvider, Settings as _, SettingsStore,
     update_settings_file,
@@ -108,8 +108,13 @@ use crate::onboarding_modal::ZedPredictModal;
 use crate::prediction::EditPredictionResult;
 pub use crate::prediction::{EditPrediction, EditPredictionId, EditPredictionInputs};
 pub use language_model::ApiKeyState;
-pub use telemetry_events::EditPredictionRating;
 pub use zed_edit_prediction_delegate::ZedEditPredictionDelegate;
+
+#[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
+pub enum EditPredictionRating {
+    Positive,
+    Negative,
+}
 
 actions!(
     edit_prediction,
@@ -3566,7 +3571,6 @@ fn show_free_plan_edit_predictions_ended_notice_once(user_store: &Entity<UserSto
     // Recorded when shown rather than when dismissed, so users see this once even if they
     // never interact with it.
     FreePlanEditPredictionsEndedNotice::set_dismissed(true, cx);
-    telemetry::event!("Free Plan Edit Predictions Ended Notice Shown");
 
     show_app_notification(
         NotificationId::unique::<FreePlanEditPredictionsEndedNotice>(),
@@ -3580,10 +3584,6 @@ fn show_free_plan_edit_predictions_ended_notice_once(user_store: &Entity<UserSto
                 )
                 .primary_message("Upgrade")
                 .primary_on_click(|_window, cx| {
-                    telemetry::event!(
-                        "Upgrade To Pro Clicked",
-                        state = "free-plan-edit-predictions-ended"
-                    );
                     cx.open_url(&zed_urls::upgrade_to_zed_pro_url(cx));
                 })
                 .show_suppress_button(false)

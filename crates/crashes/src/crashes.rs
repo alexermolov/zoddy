@@ -27,6 +27,13 @@ pub use minidumper::Client;
 const CRASH_HANDLER_PING_TIMEOUT: Duration = Duration::from_secs(60);
 const CRASH_HANDLER_CONNECT_TIMEOUT: Duration = Duration::from_secs(10);
 
+pub fn should_install_crash_handler() -> bool {
+    matches!(
+        env::var("ZODDY_GENERATE_MINIDUMPS").as_deref(),
+        Ok("true" | "1")
+    )
+}
+
 /// Force a backtrace to be printed on panic.
 pub fn force_backtrace() {
     let old_hook = panic::take_hook();

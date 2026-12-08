@@ -219,11 +219,6 @@ impl AgentTool for SpawnAgentTool {
             } else {
                 "error"
             };
-            telemetry::event!(
-                "Subagent Completed",
-                subagent_session = session_info.session_id.to_string(),
-                status,
-            );
 
             session_info.message_end_index =
                 cx.update(|cx| Some(subagent.num_entries(cx).saturating_sub(1)));

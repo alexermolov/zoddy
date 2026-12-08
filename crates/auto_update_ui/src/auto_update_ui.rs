@@ -273,7 +273,6 @@ impl Render for AnnouncementToastNotification {
             .primary_on_click(cx.listener({
                 let url = self.content.primary_action_url.clone();
                 move |this, _, _window, cx| {
-                    telemetry::event!("Delta Announcement Main Click");
                     cx.open_url(&url);
                     this.dismiss(cx);
                 }
@@ -281,12 +280,10 @@ impl Render for AnnouncementToastNotification {
             .secondary_on_click(cx.listener({
                 let url = self.content.secondary_action_url.clone();
                 move |_, _, _window, cx| {
-                    telemetry::event!("Delta Announcement Secondary Click");
                     cx.open_url(&url);
                 }
             }))
             .dismiss_on_click(cx.listener(|this, _, _window, cx| {
-                telemetry::event!("Delta Announcement Dismiss");
                 this.dismiss(cx);
             }));
 

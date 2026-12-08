@@ -1,6 +1,5 @@
 mod connection_pool;
 
-use crate::api::{CloudflareIpCountryHeader, SystemIdHeader};
 use crate::entities::User;
 use crate::{
     AppState, Error, Result, auth,
@@ -244,11 +243,6 @@ struct Session {
     peer: Arc<Peer>,
     connection_pool: Arc<parking_lot::Mutex<ConnectionPool>>,
     app_state: Arc<AppState>,
-    /// The GeoIP country code for the user.
-    #[allow(unused)]
-    geoip_country_code: Option<String>,
-    #[allow(unused)]
-    system_id: Option<String>,
     _executor: Executor,
 }
 
@@ -880,8 +874,6 @@ impl Server {
         zed_version: ZedVersion,
         release_channel: Option<String>,
         user_agent: Option<String>,
-        geoip_country_code: Option<String>,
-        system_id: Option<String>,
         send_connection_id: Option<oneshot::Sender<ConnectionId>>,
         executor: Executor,
         connection_guard: Option<ConnectionGuard>,
@@ -892,7 +884,6 @@ impl Server {
             user_id=field::Empty,
             login=field::Empty,
             user_agent=field::Empty,
-            geoip_country_code=field::Empty,
             release_channel=field::Empty,
         );
         principal.update_span(&span);
@@ -901,10 +892,6 @@ impl Server {
         }
         if let Some(release_channel) = release_channel {
             span.record("release_channel", release_channel);
-        }
-
-        if let Some(country_code) = geoip_country_code.as_ref() {
-            span.record("geoip_country_code", country_code);
         }
 
         let mut teardown = self.teardown.subscribe();
@@ -930,8 +917,6 @@ impl Server {
                 peer: this.peer.clone(),
                 connection_pool: this.connection_pool.clone(),
                 app_state: this.app_state.clone(),
-                geoip_country_code,
-                system_id,
                 _executor: executor.clone(),
             };
 
@@ -1237,8 +1222,6 @@ pub async fn handle_websocket_request(
     Extension(server): Extension<Arc<Server>>,
     Extension(principal): Extension<Principal>,
     user_agent: Option<TypedHeader<UserAgent>>,
-    country_code_header: Option<TypedHeader<CloudflareIpCountryHeader>>,
-    system_id_header: Option<TypedHeader<SystemIdHeader>>,
     ws: WebSocketUpgrade,
 ) -> axum::response::Response {
     if protocol_version != rpc::PROTOCOL_VERSION {
@@ -1296,8 +1279,6 @@ pub async fn handle_websocket_request(
                     version,
                     release_channel,
                     user_agent.map(|header| header.to_string()),
-                    country_code_header.map(|header| header.to_string()),
-                    system_id_header.map(|header| header.to_string()),
                     None,
                     Executor::Production,
                     Some(connection_guard),

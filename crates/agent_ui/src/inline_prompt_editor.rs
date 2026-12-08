@@ -480,16 +480,6 @@ impl<T: 'static> PromptEditor<T> {
                 self.mention_set
                     .update(cx, |mention_set, _cx| mention_set.remove_invalid(&snapshot));
 
-                if let Some(workspace) = Workspace::for_window(window, cx) {
-                    workspace.update(cx, |workspace, cx| {
-                        let is_via_ssh = workspace.project().read(cx).is_via_remote_server();
-
-                        workspace
-                            .client()
-                            .telemetry()
-                            .log_edit_event("inline assist", is_via_ssh);
-                    });
-                }
                 let prompt = snapshot.text();
                 if self
                     .prompt_history_ix
@@ -624,15 +614,6 @@ impl<T: 'static> PromptEditor<T> {
             PromptEditorMode::Terminal { .. } => ("inline_terminal", None),
         };
 
-        telemetry::event!(
-            "Assistant Started",
-            session_id = self.session_state.session_id.to_string(),
-            kind = kind,
-            phase = "started",
-            model = model_telemetry_id,
-            model_provider = model_provider_id,
-            language_name = language_name,
-        );
     }
 
     fn thumbs_up(&mut self, _: &ThumbsUpResult, _window: &mut Window, cx: &mut Context<Self>) {
@@ -676,17 +657,6 @@ impl<T: 'static> PromptEditor<T> {
                     PromptEditorMode::Terminal { .. } => "inline_terminal",
                 };
 
-                telemetry::event!(
-                    "Inline Assistant Rated",
-                    rating = "positive",
-                    session_id = self.session_state.session_id.to_string(),
-                    kind = kind,
-                    model = model_id,
-                    prompt = prompt,
-                    completion = completion_text,
-                    selected_text = selected_text,
-                    use_streaming_tools
-                );
 
                 self.session_state.completion = CompletionState::Rated;
 
@@ -736,17 +706,6 @@ impl<T: 'static> PromptEditor<T> {
                     PromptEditorMode::Terminal { .. } => "inline_terminal",
                 };
 
-                telemetry::event!(
-                    "Inline Assistant Rated",
-                    rating = "negative",
-                    session_id = self.session_state.session_id.to_string(),
-                    kind = kind,
-                    model = model_telemetry_id,
-                    prompt = prompt,
-                    completion = completion_text,
-                    selected_text = selected_text,
-                    use_streaming_tools
-                );
 
                 self.session_state.completion = CompletionState::Rated;
 

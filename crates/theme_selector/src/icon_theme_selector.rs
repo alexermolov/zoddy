@@ -277,11 +277,6 @@ impl PickerDelegate for IconThemeSelectorDelegate {
                 .name(SystemAppearance::global(cx).0)
         });
 
-        telemetry::event!(
-            "Settings Changed",
-            setting = "icon_theme",
-            value = theme_name
-        );
 
         let appearance = Appearance::from(window.appearance());
 
