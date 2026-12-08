@@ -4,7 +4,6 @@ use chrono::{DateTime, Utc};
 use gpui::SharedString;
 use language_model::{LanguageModelToolResultContent, LanguageModelToolUseId, Role, TokenUsage};
 use serde::{Deserialize, Serialize};
-use std::sync::Arc;
 
 #[derive(Clone, Debug, Default, Serialize, Deserialize, PartialEq)]
 pub enum DetailedSummaryState {
@@ -25,7 +24,6 @@ pub struct SerializedThread {
     pub summary: SharedString,
     pub updated_at: DateTime<Utc>,
     pub messages: Vec<SerializedMessage>,
-    #[serde(default)]
     #[serde(default)]
     pub cumulative_token_usage: TokenUsage,
     #[serde(default)]
@@ -166,7 +164,6 @@ struct LegacySerializedThread {
     pub summary: SharedString,
     pub updated_at: DateTime<Utc>,
     pub messages: Vec<LegacySerializedMessage>,
-    #[serde(default)]
 }
 
 impl LegacySerializedThread {

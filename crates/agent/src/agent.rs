@@ -44,7 +44,6 @@ use agent_skills::{
     parse_skill_frontmatter, project_skills_relative_path, read_skill_body_from_content,
 };
 use anyhow::{Context as _, Result, anyhow};
-use chrono::{DateTime, Utc};
 use collections::{HashMap, HashSet, IndexMap};
 
 use fs::Fs;
@@ -65,7 +64,6 @@ use project::{
 };
 use prompt_store::{ProjectContext, RULES_FILE_NAMES, RulesFileContext, WorktreeContext};
 use rand::Rng as _;
-use serde::{Deserialize, Serialize};
 use settings::{LanguageModelSelection, Settings as _, update_settings_file};
 use std::any::Any;
 use std::path::PathBuf;
