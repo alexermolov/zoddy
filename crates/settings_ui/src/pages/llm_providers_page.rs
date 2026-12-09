@@ -1345,7 +1345,7 @@ mod tests {
                         "Zed".into(),
                         Some("Subscribed to Business".into()),
                         Some(InlineDescription::Text(
-                            "You have access to Zed's hosted models through your organization."
+                            "You have access to Zoddy's hosted models through your organization."
                                 .into(),
                         )),
                         cloud::test_support::young_account_configuration(),

@@ -1265,7 +1265,7 @@ impl EditPredictionButton {
                             },
                             |_window, cx| cx.open_url(&zed_urls::account_url(cx)),
                         )
-                        .entry("Upgrade to Zed Pro or contact us.", None, |_window, cx| {
+                        .entry("Upgrade to Zoddy Pro or contact us.", None, |_window, cx| {
                             cx.open_url(&zed_urls::account_url(cx))
                         })
                         .separator();

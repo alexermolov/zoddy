@@ -47,12 +47,12 @@ pub fn upgrade_to_zed_pro_url(cx: &App) -> String {
     format!("{server_url}/account/upgrade", server_url = server_url(cx))
 }
 
-/// Returns the URL to Zed's edit prediction documentation.
+/// Returns the URL to Zoddy's edit prediction documentation.
 pub fn edit_prediction_docs(cx: &App) -> String {
     format!("{docs_url}/ai/edit-prediction", docs_url = docs_url(cx))
 }
 
-/// Returns the URL to Zed's Agent sandboxing documentation.
+/// Returns the URL to Zoddy's Agent sandboxing documentation.
 ///
 /// Pass `section` to deep-link to a specific section anchor on the page (for
 /// example, `Some("installing-bubblewrap")`); pass `None` to link to the top of
@@ -73,7 +73,7 @@ pub fn llm_provider_docs(cx: &App) -> String {
     format!("{docs_url}/ai/llm-providers", docs_url = docs_url(cx))
 }
 
-/// Returns the URL to Zed's ACP registry blog post.
+/// Returns the URL to Zoddy's ACP registry blog post.
 pub fn acp_registry_blog(cx: &App) -> String {
     format!(
         "{server_url}/blog/acp-registry",

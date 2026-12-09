@@ -85,7 +85,7 @@ pub const CONNECTION_TIMEOUT: Duration = Duration::from_secs(20);
 actions!(
     client,
     [
-        /// Signs in to Zed account.
+        /// Signs in to Zoddy account.
         SignIn,
         /// Signs out of Zed account.
         SignOut,

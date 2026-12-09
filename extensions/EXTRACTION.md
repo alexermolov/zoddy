@@ -148,7 +148,7 @@ cargo check
 git checkout -b remove_$LANGNAME
 git add extensions/$LANGNAME
 git add Cargo.toml Cargo.lock extensions/$LANGNAME
-git commit -m "Migrate to $LANGNAME extension to zed-extensions/$LANGNAME"
+git commit -m "Migrate to $LANGNAME extension to Zoddy-extensions/$LANGNAME"
 git push
 gh pr create --web
 ```

@@ -8,7 +8,7 @@ During docs deployments, both of these (and the files they depend on) are upload
 
 ### Deployment
 
-These functions are deployed by the docs deployment workflows. Worker Rules in Cloudflare intercept requests to zed.dev and proxy them to the appropriate workers.
+These functions are deployed by the docs deployment workflows. Worker Rules in Cloudflare intercept requests to Zoddy.dev and proxy them to the appropriate workers.
 
 ### Testing
 

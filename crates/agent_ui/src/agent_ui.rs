@@ -1153,6 +1153,45 @@ mod tests {
     }
 
     #[gpui::test]
+    fn test_configured_provider_is_used_without_zed_hosted_default(cx: &mut TestAppContext) {
+        use language_model::{
+            LanguageModelProviderName, fake_provider::FakeLanguageModelProvider,
+        };
+
+        let provider = Arc::new(FakeLanguageModelProvider::new(
+            LanguageModelProviderId("personal".into()),
+            LanguageModelProviderName("Personal API key".into()),
+        ));
+        let model = provider.model("personal-model");
+
+        cx.update(|cx| {
+            let store = SettingsStore::test(cx);
+            cx.set_global(store);
+            AgentSettings::register(cx);
+            language_model::init(cx);
+            init_language_model_settings(cx);
+            LanguageModelRegistry::global(cx).update(cx, |registry, cx| {
+                registry.register_provider(provider.clone(), cx);
+            });
+        });
+        cx.run_until_parked();
+
+        cx.read(|cx| {
+            let registry = LanguageModelRegistry::read_global(cx);
+            assert_eq!(
+                registry.default_model().map(|default_model| default_model.id()),
+                Some(model.id())
+            );
+            assert_eq!(
+                registry
+                    .default_model()
+                    .map(|default_model| default_model.provider_id()),
+                Some(provider.id())
+            );
+        });
+    }
+
+    #[gpui::test]
     fn test_agent_command_palette_visibility(cx: &mut TestAppContext) {
         // Init settings
         cx.update(|cx| {

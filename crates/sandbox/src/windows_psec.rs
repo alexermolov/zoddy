@@ -340,7 +340,7 @@ fn run_launcher(command_line: &str, current_directory: Option<&Path>) -> Result<
         .context("malformed sandbox policy")?;
 
     // Ctrl+C reaches every process attached to the console.
-    // The launcher shouldn't exit on Ctrl+C so that it can report its exit code to Zed.
+    // The launcher shouldn't exit on Ctrl+C so that it can report its exit code to Zoddy.
     unsafe extern "system" fn ignore_console_control(_: u32) -> BOOL {
         TRUE
     }

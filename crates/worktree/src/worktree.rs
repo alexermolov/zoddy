@@ -210,7 +210,7 @@ pub struct Snapshot {
 }
 
 /// This path corresponds to the 'content path' of a repository in relation
-/// to Zed's project root.
+/// to Zoddy's project root.
 /// In the majority of the cases, this is the folder that contains the .git folder.
 /// But if a sub-folder of a git repository is opened, this corresponds to the
 /// project root and the .git folder is located in a parent directory.

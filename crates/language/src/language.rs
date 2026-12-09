@@ -317,7 +317,7 @@ pub struct Location {
 
 /// Context provided to LSP adapters when a user responds to a ShowMessageRequest prompt.
 /// This allows adapters to intercept preference selections (like "Always" or "Never")
-/// and potentially persist them to Zed's settings.
+/// and potentially persist them to Zoddy's settings.
 #[derive(Debug, Clone)]
 pub struct PromptResponseContext {
     /// The original message shown to the user
@@ -712,7 +712,7 @@ pub trait LspAdapter: 'static + Send + Sync + DynLspInstaller {
 
     /// Called when a user responds to a ShowMessageRequest from this language server.
     /// This allows adapters to intercept preference selections (like "Always" or "Never")
-    /// for settings that should be persisted to Zed's settings file.
+    /// for settings that should be persisted to Zoddy's settings file.
     fn process_prompt_response(&self, _context: &PromptResponseContext, _cx: &mut AsyncApp) {}
 }
 
@@ -836,7 +836,7 @@ where
             //
             //      worktree 1: user-installed at `.bin/gopls`
             //      worktree 2: user-installed at `~/bin/gopls`
-            //      worktree 3: no gopls found in PATH -> fallback to Zed installation
+            //      worktree 3: no gopls found in PATH -> fallback to Zoddy installation
             //
             // We only want to cache when we fall back to the global one,
             // because we don't want to download and overwrite our global one

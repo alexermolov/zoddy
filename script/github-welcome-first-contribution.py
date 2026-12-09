@@ -32,7 +32,7 @@ MAX_SEARCH_PAGES = 10
 
 WELCOME_COMMENT = f"""{WELCOME_MARKER}
 
-Thanks for your first contribution to Zed! For the best chances of merge, please read our [contributing guide](https://github.com/zed-industries/zed/blob/main/CONTRIBUTING.md) if you haven't already. The key points for a first PR:
+Thanks for your first contribution to Zoddy! For the best chances of merge, please read our [contributing guide](https://github.com/zed-industries/zed/blob/main/CONTRIBUTING.md) if you haven't already. The key points for a first PR:
 
 - **Show how you tested it.** Add evidence that fits the change: screenshots/video for UI changes, benchmarks for performance work, etc. Using LLMs or other help is fine, but you must understand and test the changes yourself. **Write review replies in your own words;** a human is reading them.
 - **One PR at a time.** Things go smoother once your first PR lands; several open at once tend to go stale and collect the same feedback.

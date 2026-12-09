@@ -107,7 +107,7 @@ impl LlmRequestError {
                     PROVIDER_NAME,
                     None,
                     None,
-                    "Not signed in to Zed.".to_string(),
+                    "Not signed in to Zoddy.".to_string(),
                     None,
                     ProviderErrorCategory::Authentication,
                 )

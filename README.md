@@ -47,5 +47,5 @@ We use [`cargo-about`](https://github.com/EmbarkStudios/cargo-about) to automati
 Zed is developed by **Zed Industries, Inc.**, a for-profit company.
 
 If youвЂ™d like to financially support the project, you can do so via GitHub Sponsors.
-Sponsorships go directly to Zed Industries and are used as general company revenue.
+Sponsorships go directly to Zoddy Industries and are used as general company revenue.
 There are no perks or entitlements associated with sponsorship.

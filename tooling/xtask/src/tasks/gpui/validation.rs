@@ -69,7 +69,7 @@ impl Rule for ZedOwnedRepositories {
                 {
                     return Some(
                         format!(
-                            "{} requires a fork of {repository} accessible to Zed Zippy (set GH_TOKEN to a zed-industries installation token to discover existing forks)",
+                            "{} requires a fork of {repository} accessible to Zoddy Zippy (set GH_TOKEN to a zed-industries installation token to discover existing forks)",
                             package.name()
                         ).into(),
                     );

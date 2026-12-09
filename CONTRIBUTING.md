@@ -1,4 +1,4 @@
-# Contributing to Zed
+# Contributing to Zoddy
 
 Thank you for helping us make Zed better!
 

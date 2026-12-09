@@ -89,7 +89,7 @@ If you are located in the European Economic Area (“**EEA**”) or the United K
 
 ## How We Disclose the Personal Data We Collect
 
-The disclosures described below relate to Zed Industries’s processing as a data controller. When we process data on your behalf as a data processor, some of the third-parties described below may act as sub-processors under our Data Processing Agreement.
+The disclosures described below relate to Zoddy Industries’s processing as a data controller. When we process data on your behalf as a data processor, some of the third-parties described below may act as sub-processors under our Data Processing Agreement.
 
 - **Zed Industries does not sell your personal data to third-parties**.  We also do not share your data with third-parties for the purposes of cross-context advertising.
 

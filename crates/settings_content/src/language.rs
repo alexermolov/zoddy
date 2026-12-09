@@ -159,7 +159,7 @@ pub struct EditPredictionSettingsContent {
     pub ollama: Option<OllamaEditPredictionSettingsContent>,
     /// Settings specific to using custom OpenAI-compatible servers for edit prediction.
     pub open_ai_compatible_api: Option<CustomEditPredictionProviderSettingsContent>,
-    /// Settings specific to Zed's Edit Predictions provider.
+    /// Settings specific to Zoddy's Edit Predictions provider.
     pub zed: Option<ZedEditPredictionSettingsContent>,
     /// Settings specific to the Mercury Edit Predictions provider.
     pub mercury: Option<MercuryEditPredictionSettingsContent>,
@@ -283,7 +283,7 @@ pub struct CodestralSettingsContent {
     pub prediction_debounce: Option<DelayMs>,
 }
 
-/// Settings specific to Zed's Edit Predictions provider.
+/// Settings specific to Zoddy's Edit Predictions provider.
 #[with_fallible_options]
 #[derive(Clone, Debug, Default, Serialize, Deserialize, JsonSchema, MergeFrom, PartialEq)]
 pub struct ZedEditPredictionSettingsContent {

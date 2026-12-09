@@ -12581,9 +12581,9 @@ impl ThreadView {
 
     fn render_zed_payment_required_error(&self, cx: &mut Context<Self>) -> Callout {
         const ERROR_MESSAGE: &str =
-            "You reached your free usage limit. Upgrade to Zed Pro for more prompts.";
+            "You reached your free usage limit. Upgrade to Zoddy Pro for more prompts.";
         const DELTA_PLAN_ERROR_MESSAGE: &str =
-            "Your organization is on a Delta plan. Create a new organization to subscribe to Zed.";
+            "Your organization is on a Delta plan. Create a new organization to subscribe to Zoddy.";
 
         let is_on_delta_plan = matches!(
             self.thread
