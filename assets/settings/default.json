@@ -641,8 +641,6 @@
     "show_user_picture": true,
     // Whether to show the user menu in the titlebar.
     "show_user_menu": true,
-    // Whether to show the sign in button in the titlebar.
-    "show_sign_in": true,
     // Whether to show the menus in the titlebar.
     "show_menus": false,
     // Whether to open the menus in the titlebar on hover.
@@ -1228,9 +1226,9 @@
     // from the last entry in this list that matches the model's provider and name. In each entry, both provider
     // and model are optional, so that you can specify parameters for either one.
     "model_parameters": [
-      // To set parameters for all requests to OpenAI models:
+      // To set parameters for all requests to a local provider:
       // {
-      //   "provider": "openai",
+      //   "provider": "ollama",
       //   "temperature": 0.5
       // }
       //
@@ -1241,8 +1239,8 @@
       //
       // To set parameters for a specific provider and model:
       // {
-      //   "provider": "zed.dev",
-      //   "model": "claude-sonnet-4",
+      //   "provider": "ollama",
+      //   "model": "llama3.2",
       //   "temperature": 1.0
       // }
     ],
@@ -1965,7 +1963,7 @@
   "load_direnv": "direct",
   "edit_predictions": {
     // Whether to show the edit prediction button in the status bar.
-    "button": true,
+    "button": false,
     // Which edit prediction provider to use.
     "provider": "zed",
     // Disable edit predictions for files matching these glob patterns.
@@ -2717,46 +2715,15 @@
   },
   // Different settings for specific language models.
   "language_models": {
-    "anthropic": {
-      "api_url": "https://api.anthropic.com",
-    },
-    "anthropic_compatible": {},
-    "bedrock": {},
-    "google": {
-      "api_url": "https://generativelanguage.googleapis.com",
-    },
     "ollama": {
       "api_url": "http://localhost:11434",
     },
     "llama.cpp": {
       "api_url": "http://localhost:8080",
     },
-    "openai": {
-      "api_url": "https://api.openai.com/v1",
-    },
-    "openai_compatible": {},
-    "opencode": {
-      "api_url": "https://opencode.ai/zen",
-    },
-    "open_router": {
-      "api_url": "https://openrouter.ai/api/v1",
-    },
     "lmstudio": {
       "api_url": "http://localhost:1234/api/v0",
     },
-    "deepseek": {
-      "api_url": "https://api.deepseek.com/v1",
-    },
-    "mistral": {
-      "api_url": "https://api.mistral.ai/v1",
-    },
-    "vercel_ai_gateway": {
-      "api_url": "https://ai-gateway.vercel.sh/v1",
-    },
-    "x_ai": {
-      "api_url": "https://api.x.ai/v1",
-    },
-    "zed.dev": {},
   },
   "session": {
     // Whether or not to restore unsaved buffers on restart.

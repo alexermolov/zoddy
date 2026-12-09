@@ -27,7 +27,7 @@ use futures::{
     stream::BoxStream,
 };
 use gpui::{App, AsyncApp, Entity, Global, Task, TaskExt, WeakEntity, actions};
-use http_client::{HttpClient, HttpClientWithUrl, http, read_proxy_from_env};
+use http_client::{HttpClient, HttpClientWithUrl, http, is_local_host, read_proxy_from_env};
 use parking_lot::{Mutex, RwLock};
 use postage::watch;
 use proxy::{connect_proxy_stream, excluded_from_proxy};
@@ -1311,6 +1311,12 @@ impl Client {
             }
 
             let mut rpc_url = rpc_url.await?;
+            if !rpc_url.host_str().is_some_and(is_local_host) {
+                return Err(anyhow!(
+                    "remote RPC connections are disabled in local-only mode"
+                )
+                .into());
+            }
             let url_scheme = match rpc_url.scheme() {
                 "https" => Https,
                 "http" => Http,

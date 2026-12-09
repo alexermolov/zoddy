@@ -6,6 +6,7 @@ use futures::channel::mpsc::unbounded;
 use futures::stream::SplitStream;
 use futures::{FutureExt as _, StreamExt as _, TryStreamExt as _};
 use gpui::{App, Task};
+use http_client::is_local_host;
 use yawc::WebSocket;
 
 use super::{MessageStream, forward_frame};
@@ -64,6 +65,11 @@ impl CloudApiClient {
                 })
                 .map_err(|_| anyhow!("failed to set URL scheme"))?;
 
+            if !connect_url.host_str().is_some_and(is_local_host) {
+                return Err(anyhow!(
+                    "cloud websocket connections are disabled in local-only mode"
+                ));
+            }
 
             let connect = WebSocket::connect(connect_url).fuse();
             let timeout = executor.timer(CONNECT_TIMEOUT).fuse();

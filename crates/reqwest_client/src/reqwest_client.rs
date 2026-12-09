@@ -56,6 +56,20 @@ impl ReqwestClient {
             .into()
     }
 
+    pub fn local_only(user_agent: &str) -> anyhow::Result<Self> {
+        let user_agent = HeaderValue::from_str(user_agent)?;
+        let mut headers = HeaderMap::new();
+        headers.insert(http::header::USER_AGENT, user_agent.clone());
+        let client = Self::builder(None)
+            .no_proxy()
+            .default_headers(headers)
+            .use_preconfigured_tls(http_client_tls::tls_config())
+            .build()?;
+        let mut client: ReqwestClient = client.into();
+        client.user_agent = Some(user_agent);
+        Ok(client)
+    }
+
     pub fn user_agent(agent: &str) -> anyhow::Result<Self> {
         let mut map = HeaderMap::new();
         map.insert(http::header::USER_AGENT, HeaderValue::from_str(agent)?);
@@ -324,14 +338,72 @@ impl http_client::HttpClient for ReqwestClient {
 mod tests {
     use std::io::{BufRead as _, BufReader, Read as _, Write as _};
     use std::net::TcpListener;
+    use std::sync::{
+        Arc,
+        atomic::{AtomicBool, AtomicUsize, Ordering},
+    };
     use std::time::{Duration, Instant};
 
-    use futures::AsyncReadExt as _;
+    use futures::{AsyncReadExt as _, future::BoxFuture};
     use http_client::{
-        AsyncBody, HttpClient, HttpRequestExt as _, Method, Request as HttpRequest, Url,
+        AsyncBody, HttpClient, HttpRequestExt as _, LocalOnlyHttpClient, Method, RedirectPolicy,
+        Request as HttpRequest, Response as HttpResponse, Url,
     };
 
     use crate::ReqwestClient;
+
+    struct RecordingHttpClient {
+        request_count: Arc<AtomicUsize>,
+        saw_no_redirect_policy: Arc<AtomicBool>,
+    }
+
+    impl HttpClient for RecordingHttpClient {
+        fn user_agent(&self) -> Option<&http_client::http::HeaderValue> {
+            None
+        }
+
+        fn proxy(&self) -> Option<&Url> {
+            None
+        }
+
+        fn send(
+            &self,
+            request: http_client::Request<AsyncBody>,
+        ) -> BoxFuture<'static, anyhow::Result<HttpResponse<AsyncBody>>> {
+            self.request_count.fetch_add(1, Ordering::SeqCst);
+            self.saw_no_redirect_policy.store(
+                request.extensions().get::<RedirectPolicy>() == Some(&RedirectPolicy::NoFollow),
+                Ordering::SeqCst,
+            );
+            Box::pin(async { Ok(HttpResponse::new(AsyncBody::default())) })
+        }
+    }
+
+    #[test]
+    fn local_only_http_client_blocks_remote_requests_and_local_redirects() {
+        let request_count = Arc::new(AtomicUsize::new(0));
+        let saw_no_redirect_policy = Arc::new(AtomicBool::new(false));
+        let client = LocalOnlyHttpClient::new(Arc::new(RecordingHttpClient {
+            request_count: request_count.clone(),
+            saw_no_redirect_policy: saw_no_redirect_policy.clone(),
+        }));
+
+        let remote_request = HttpRequest::get("https://example.com")
+            .body(AsyncBody::default())
+            .unwrap();
+        let result = futures::executor::block_on(client.send(remote_request));
+        assert!(matches!(result, Err(error) if error.to_string().contains("loopback")));
+        assert_eq!(request_count.load(Ordering::SeqCst), 0);
+
+        let local_request = HttpRequest::get("http://127.0.0.1:11434/api/tags")
+            .follow_redirects(http_client::RedirectPolicy::FollowAll)
+            .body(AsyncBody::default())
+            .unwrap();
+        futures::executor::block_on(client.send(local_request))
+            .expect("loopback requests should be forwarded");
+        assert_eq!(request_count.load(Ordering::SeqCst), 1);
+        assert!(saw_no_redirect_policy.load(Ordering::SeqCst));
+    }
 
     /// Regression test: `StreamReader::poll_next` used to drop the reader it
     /// `take()`s whenever the reader returned `Poll::Pending`, so the next
@@ -465,6 +537,9 @@ mod tests {
     #[test]
     fn test_proxy_uri() {
         let client = ReqwestClient::new();
+        assert_eq!(client.proxy(), None);
+
+        let client = ReqwestClient::local_only("test").unwrap();
         assert_eq!(client.proxy(), None);
 
         let proxy = Url::parse("http://localhost:10809").unwrap();

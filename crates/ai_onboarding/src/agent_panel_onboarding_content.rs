@@ -1,27 +1,15 @@
-use std::sync::Arc;
-
-use client::{Client, UserStore};
-use cloud_api_types::Plan;
-use gpui::{Entity, IntoElement, ParentElement};
-use language_model::{LanguageModelRegistry, ZODDY_CLOUD_PROVIDER_ID};
+use gpui::{IntoElement, ParentElement};
+use language_model::LanguageModelRegistry;
 use ui::prelude::*;
 
-use crate::{AgentPanelOnboardingCard, ApiKeysWithoutProviders, ZedAiOnboarding};
+use crate::AgentPanelOnboardingCard;
 
 pub struct AgentPanelOnboarding {
-    user_store: Entity<UserStore>,
-    client: Arc<Client>,
     has_configured_providers: bool,
-    continue_with_zed_ai: Arc<dyn Fn(&mut Window, &mut App)>,
 }
 
 impl AgentPanelOnboarding {
-    pub fn new(
-        user_store: Entity<UserStore>,
-        client: Arc<Client>,
-        continue_with_zed_ai: impl Fn(&mut Window, &mut App) + 'static,
-        cx: &mut Context<Self>,
-    ) -> Self {
+    pub fn new(cx: &mut Context<Self>) -> Self {
         cx.subscribe(
             &LanguageModelRegistry::global(cx),
             |this: &mut Self, _registry, event: &language_model::Event, cx| match event {
@@ -37,10 +25,7 @@ impl AgentPanelOnboarding {
         .detach();
 
         Self {
-            user_store,
-            client,
             has_configured_providers: Self::has_configured_providers(cx),
-            continue_with_zed_ai: Arc::new(continue_with_zed_ai),
         }
     }
 
@@ -48,43 +33,33 @@ impl AgentPanelOnboarding {
         LanguageModelRegistry::read_global(cx)
             .visible_providers()
             .iter()
-            .any(|provider| provider.is_authenticated(cx) && provider.id() != ZODDY_CLOUD_PROVIDER_ID)
+            .any(|provider| provider.is_authenticated(cx))
     }
 }
 
 impl Render for AgentPanelOnboarding {
-    fn render(&mut self, _window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        let enrolled_in_trial = self
-            .user_store
-            .read(cx)
-            .plan()
-            .is_some_and(|plan| plan == Plan::ZedProTrial);
-
-        let is_pro_user = self
-            .user_store
-            .read(cx)
-            .plan()
-            .is_some_and(|plan| plan == Plan::ZedPro);
-
-        let onboarding = ZedAiOnboarding::new(
-            self.client.clone(),
-            &self.user_store,
-            self.continue_with_zed_ai.clone(),
-            cx,
-        )
-        .with_dismiss({
-            let callback = self.continue_with_zed_ai.clone();
-            move |window, cx| callback(window, cx)
-        });
-
+    fn render(&mut self, _window: &mut Window, _cx: &mut Context<Self>) -> impl IntoElement {
+        let message = if self.has_configured_providers {
+            "The agent is ready to use your configured local models."
+        } else {
+            "Run Ollama, LM Studio, or llama.cpp locally, then configure a model."
+        };
         AgentPanelOnboardingCard::new()
-            .child(onboarding)
-            .map(|this| {
-                if enrolled_in_trial || is_pro_user || self.has_configured_providers {
-                    this
-                } else {
-                    this.child(ApiKeysWithoutProviders::new())
-                }
-            })
+            .child(
+                v_flex()
+                    .gap_2()
+                    .child(Label::new("Local AI models"))
+                    .child(Label::new(message).color(Color::Muted))
+                    .child(
+                        Button::new("configure-local-models", "Configure Local Models")
+                            .style(ButtonStyle::Outlined)
+                            .on_click(|_, window, cx| {
+                                window.dispatch_action(
+                                    zed_actions::agent::OpenSettings.boxed_clone(),
+                                    cx,
+                                );
+                            }),
+                    ),
+            )
     }
 }

@@ -1732,60 +1732,13 @@ impl Room {
 
 fn spawn_room_connection(
     livekit_connection_info: Option<proto::LiveKitConnectionInfo>,
-    cx: &mut Context<Room>,
+    _cx: &mut Context<Room>,
 ) {
     if let Some(connection_info) = livekit_connection_info {
-        cx.spawn(async move |this, cx| {
-            let (room, mut events) =
-                livekit::Room::connect(connection_info.server_url, connection_info.token, cx)
-                    .await?;
-
-            let weak_room = this.clone();
-            this.update(cx, |this, cx| {
-                let _handle_updates = cx.spawn(async move |this, cx| {
-                    while let Some(event) = events.next().await {
-                        if this
-                            .update(cx, |this, cx| {
-                                this.livekit_room_updated(event, cx).warn_on_err();
-                            })
-                            .is_err()
-                        {
-                            break;
-                        }
-                    }
-                });
-
-                let muted_by_user = Room::mute_on_join(cx);
-                this.live_kit = Some(LiveKitRoom {
-                    room: Rc::new(room),
-                    screen_track: LocalTrack::None,
-                    microphone_track: LocalTrack::None,
-                    input_lag_us: None,
-                    next_publish_id: 0,
-                    muted_by_user,
-                    deafened: false,
-                    speaking: false,
-                    _handle_updates,
-                });
-                this.diagnostics = Some(cx.new(|cx| CallDiagnostics::new(weak_room, cx)));
-
-                // Always open the microphone track on join, even when
-                // `muted_by_user` is set. Note that the microphone will still
-                // be muted, as it is still gated in `share_microphone` by
-                // `muted_by_user`. For users that have `mute_on_join` enabled,
-                // this moves the Bluetooth profile switch (A2DP -> HFP) (which
-                // can cause 1-2 seconds of audio silence on some Bluetooth
-                // headphones) from first unmute to channel join, where
-                // instability is expected.
-                if this.can_use_microphone() {
-                    this.share_microphone(cx)
-                } else {
-                    Task::ready(Ok(()))
-                }
-            })?
-            .await
-        })
-        .detach_and_log_err(cx);
+        log::warn!(
+            "LiveKit connection to {} is disabled in local-only mode",
+            connection_info.server_url
+        );
     }
 }
 

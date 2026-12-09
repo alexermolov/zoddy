@@ -2,11 +2,13 @@ use std::sync::Arc;
 
 use ::settings::{Settings, SettingsStore};
 use client::{Client, UserStore};
-use collections::{HashMap, HashSet};
+#[cfg(test)]
+use collections::HashMap;
 use credentials_provider::CredentialsProvider;
 use gpui::{App, Context, Entity};
-use language_model::{LanguageModelProviderId, LanguageModelRegistry};
-use provider::deepseek::DeepSeekLanguageModelProvider;
+use language_model::LanguageModelRegistry;
+#[cfg(test)]
+use language_model::LanguageModelProviderId;
 
 pub mod extension;
 pub mod provider;
@@ -14,130 +16,27 @@ mod settings;
 
 pub use crate::extension::init_proxy as init_extension_proxy;
 
-use crate::provider::anthropic::AnthropicLanguageModelProvider;
-use crate::provider::anthropic_compatible::AnthropicCompatibleLanguageModelProvider;
-use crate::provider::bedrock::BedrockLanguageModelProvider;
-use crate::provider::cloud::CloudLanguageModelProvider;
-use crate::provider::copilot_chat::CopilotChatLanguageModelProvider;
-use crate::provider::google::GoogleLanguageModelProvider;
 use crate::provider::llama_cpp::LlamaCppLanguageModelProvider;
 use crate::provider::lmstudio::LmStudioLanguageModelProvider;
-pub use crate::provider::mistral::MistralLanguageModelProvider;
 use crate::provider::ollama::OllamaLanguageModelProvider;
-use crate::provider::open_ai::OpenAiLanguageModelProvider;
+#[cfg(test)]
+use crate::provider::anthropic_compatible::AnthropicCompatibleLanguageModelProvider;
+#[cfg(test)]
 use crate::provider::open_ai_compatible::OpenAiCompatibleLanguageModelProvider;
-use crate::provider::open_router::OpenRouterLanguageModelProvider;
-use crate::provider::openai_subscribed::OpenAiSubscribedProvider;
-use crate::provider::opencode::OpenCodeLanguageModelProvider;
-use crate::provider::vercel_ai_gateway::VercelAiGatewayLanguageModelProvider;
-use crate::provider::x_ai::XAiLanguageModelProvider;
-use crate::provider::x_ai_subscribed::XAiSubscribedProvider;
 pub use crate::settings::*;
 
-pub fn init(user_store: Entity<UserStore>, client: Arc<Client>, cx: &mut App) {
+pub fn init(_user_store: Entity<UserStore>, client: Arc<Client>, cx: &mut App) {
     language_model::set_credentials_read_gate::<SettingsStore>(ai_disabled, cx);
     let credentials_provider = client.credentials_provider();
     let registry = LanguageModelRegistry::global(cx);
     registry.update(cx, |registry, cx| {
         register_language_model_providers(
             registry,
-            user_store,
             client.clone(),
             credentials_provider.clone(),
             cx,
         );
     });
-
-    // Subscribe to extension store events to track LLM extension installations
-    if let Some(extension_store) = extension_host::ExtensionStore::try_global(cx) {
-        cx.subscribe(&extension_store, {
-            let registry = registry.downgrade();
-            move |extension_store, event, cx| {
-                let Some(registry) = registry.upgrade() else {
-                    return;
-                };
-                match event {
-                    extension_host::Event::ExtensionInstalled(extension_id) => {
-                        if let Some(manifest) = extension_store
-                            .read(cx)
-                            .extension_manifest_for_id(extension_id)
-                        {
-                            if !manifest.language_model_providers.is_empty() {
-                                registry.update(cx, |registry, cx| {
-                                    registry.extension_installed(extension_id.clone(), cx);
-                                });
-                            }
-                        }
-                    }
-                    extension_host::Event::ExtensionUninstalled(extension_id) => {
-                        registry.update(cx, |registry, cx| {
-                            registry.extension_uninstalled(extension_id, cx);
-                        });
-                    }
-                    extension_host::Event::ExtensionsUpdated => {
-                        let mut new_ids = HashSet::default();
-                        for (extension_id, entry) in extension_store.read(cx).installed_extensions()
-                        {
-                            if !entry.manifest.language_model_providers.is_empty() {
-                                new_ids.insert(extension_id.clone());
-                            }
-                        }
-                        registry.update(cx, |registry, cx| {
-                            registry.sync_installed_llm_extensions(new_ids, cx);
-                        });
-                    }
-                    _ => {}
-                }
-            }
-        })
-        .detach();
-
-        // Initialize with currently installed extensions
-        registry.update(cx, |registry, cx| {
-            let mut initial_ids = HashSet::default();
-            for (extension_id, entry) in extension_store.read(cx).installed_extensions() {
-                if !entry.manifest.language_model_providers.is_empty() {
-                    initial_ids.insert(extension_id.clone());
-                }
-            }
-            registry.sync_installed_llm_extensions(initial_ids, cx);
-        });
-    }
-
-    let mut compatible_providers = CompatibleProviders::from_settings(cx);
-
-    registry.update(cx, |registry, cx| {
-        register_compatible_providers(
-            registry,
-            &CompatibleProviders::default(),
-            &compatible_providers,
-            &client,
-            &credentials_provider,
-            cx,
-        );
-    });
-
-    let registry = registry.downgrade();
-    cx.observe_global::<SettingsStore>(move |cx| {
-        let Some(registry) = registry.upgrade() else {
-            return;
-        };
-        let compatible_providers_new = CompatibleProviders::from_settings(cx);
-        if compatible_providers_new != compatible_providers {
-            registry.update(cx, |registry, cx| {
-                register_compatible_providers(
-                    registry,
-                    &compatible_providers,
-                    &compatible_providers_new,
-                    &client,
-                    &credentials_provider,
-                    cx,
-                );
-            });
-            compatible_providers = compatible_providers_new;
-        }
-    })
-    .detach();
 }
 
 fn ai_disabled(cx: &App) -> bool {
@@ -150,15 +49,18 @@ fn ai_disabled(cx: &App) -> bool {
     })
 }
 
+#[cfg(test)]
 #[derive(Default, PartialEq, Eq)]
 struct CompatibleProviders(HashMap<Arc<str>, CompatibleProviderKind>);
 
+#[cfg(test)]
 #[derive(Copy, Clone, Debug, PartialEq, Eq)]
 enum CompatibleProviderKind {
     OpenAi,
     Anthropic,
 }
 
+#[cfg(test)]
 impl CompatibleProviders {
     fn from_settings(cx: &App) -> Self {
         let settings = AllLanguageModelSettings::get_global(cx);
@@ -185,6 +87,7 @@ impl CompatibleProviders {
     }
 }
 
+#[cfg(test)]
 fn register_compatible_providers(
     registry: &mut LanguageModelRegistry,
     old: &CompatibleProviders,
@@ -227,35 +130,10 @@ fn register_compatible_providers(
 
 fn register_language_model_providers(
     registry: &mut LanguageModelRegistry,
-    user_store: Entity<UserStore>,
     client: Arc<Client>,
     credentials_provider: Arc<dyn CredentialsProvider>,
     cx: &mut Context<LanguageModelRegistry>,
 ) {
-    registry.register_provider(
-        Arc::new(CloudLanguageModelProvider::new(
-            user_store,
-            client.clone(),
-            cx,
-        )),
-        cx,
-    );
-    registry.register_provider(
-        Arc::new(AnthropicLanguageModelProvider::new(
-            client.http_client(),
-            credentials_provider.clone(),
-            cx,
-        )),
-        cx,
-    );
-    registry.register_provider(
-        Arc::new(OpenAiLanguageModelProvider::new(
-            client.http_client(),
-            credentials_provider.clone(),
-            cx,
-        )),
-        cx,
-    );
     registry.register_provider(
         Arc::new(OllamaLanguageModelProvider::new(
             client.http_client(),
@@ -276,87 +154,6 @@ fn register_language_model_providers(
         Arc::new(LlamaCppLanguageModelProvider::new(
             client.http_client(),
             credentials_provider.clone(),
-            cx,
-        )),
-        cx,
-    );
-    registry.register_provider(
-        Arc::new(DeepSeekLanguageModelProvider::new(
-            client.http_client(),
-            credentials_provider.clone(),
-            cx,
-        )),
-        cx,
-    );
-    registry.register_provider(
-        Arc::new(GoogleLanguageModelProvider::new(
-            client.http_client(),
-            credentials_provider.clone(),
-            cx,
-        )),
-        cx,
-    );
-    registry.register_provider(
-        MistralLanguageModelProvider::global(
-            client.http_client(),
-            credentials_provider.clone(),
-            cx,
-        ),
-        cx,
-    );
-    registry.register_provider(
-        Arc::new(BedrockLanguageModelProvider::new(
-            client.http_client(),
-            credentials_provider.clone(),
-            cx,
-        )),
-        cx,
-    );
-    registry.register_provider(
-        Arc::new(OpenRouterLanguageModelProvider::new(
-            client.http_client(),
-            credentials_provider.clone(),
-            cx,
-        )),
-        cx,
-    );
-    registry.register_provider(
-        Arc::new(VercelAiGatewayLanguageModelProvider::new(
-            client.http_client(),
-            credentials_provider.clone(),
-            cx,
-        )),
-        cx,
-    );
-    registry.register_provider(
-        Arc::new(XAiLanguageModelProvider::new(
-            client.http_client(),
-            credentials_provider.clone(),
-            cx,
-        )),
-        cx,
-    );
-    registry.register_provider(
-        Arc::new(XAiSubscribedProvider::new(
-            client.http_client(),
-            credentials_provider.clone(),
-            cx,
-        )),
-        cx,
-    );
-    registry.register_provider(
-        Arc::new(OpenCodeLanguageModelProvider::new(
-            client.http_client(),
-            credentials_provider.clone(),
-            cx,
-        )),
-        cx,
-    );
-    registry.register_provider(Arc::new(CopilotChatLanguageModelProvider::new(cx)), cx);
-    registry.register_provider(
-        Arc::new(OpenAiSubscribedProvider::new(
-            client.http_client(),
-            credentials_provider,
             cx,
         )),
         cx,
@@ -466,6 +263,32 @@ mod tests {
             .filter(|provider| provider.id().0.as_ref() == id)
             .map(|provider| provider.icon())
             .collect()
+    }
+
+    #[gpui::test]
+    fn only_local_model_providers_are_registered(cx: &mut App) {
+        let (client, credentials_provider) = init_test(cx);
+        let registry = cx.new(|_| LanguageModelRegistry::default());
+
+        registry.update(cx, |registry, cx| {
+            register_language_model_providers(
+                registry,
+                client,
+                credentials_provider,
+                cx,
+            );
+        });
+
+        let mut provider_ids = registry.read_with(cx, |registry, _| {
+            registry
+                .providers()
+                .into_iter()
+                .map(|provider| provider.id().0.to_string())
+                .collect::<Vec<_>>()
+        });
+        provider_ids.sort();
+
+        assert_eq!(provider_ids, vec!["llama.cpp", "lmstudio", "ollama"]);
     }
 
     #[gpui::test]

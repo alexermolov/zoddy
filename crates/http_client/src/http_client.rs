@@ -10,7 +10,7 @@ use parking_lot::Mutex;
 use serde::Serialize;
 #[cfg(feature = "test-support")]
 use std::{any::type_name, fmt};
-use std::{ops::Deref, sync::Arc, time::Duration};
+use std::{net::IpAddr, ops::Deref, sync::Arc, time::Duration};
 pub use url::{Host, Url};
 
 #[derive(Default, Debug, Clone, PartialEq, Eq, Hash)]
@@ -417,6 +417,62 @@ impl HttpClient for BlockedHttpClient {
     #[cfg(feature = "test-support")]
     fn as_fake(&self) -> &FakeHttpClient {
         panic!("called as_fake on {}", type_name::<Self>())
+    }
+}
+
+pub struct LocalOnlyHttpClient {
+    client: Arc<dyn HttpClient>,
+}
+
+impl LocalOnlyHttpClient {
+    pub fn new(client: Arc<dyn HttpClient>) -> Self {
+        Self { client }
+    }
+}
+
+pub fn is_local_host(host: &str) -> bool {
+    host.eq_ignore_ascii_case("localhost")
+        || matches!(
+            host.parse::<IpAddr>(),
+            Ok(address) if address.is_loopback()
+        )
+}
+
+impl HttpClient for LocalOnlyHttpClient {
+    fn send(
+        &self,
+        mut request: Request<AsyncBody>,
+    ) -> BoxFuture<'static, anyhow::Result<Response<AsyncBody>>> {
+        let is_local_http_request =
+            matches!(request.uri().scheme_str(), Some("http" | "https"))
+                && request.uri().host().is_some_and(is_local_host);
+        if !is_local_http_request {
+            return Box::pin(async {
+                Err(std::io::Error::new(
+                    std::io::ErrorKind::PermissionDenied,
+                    "LocalOnlyHttpClient only permits loopback HTTP requests",
+                )
+                .into())
+            });
+        }
+
+        request
+            .extensions_mut()
+            .insert(RedirectPolicy::NoFollow);
+        self.client.send(request)
+    }
+
+    fn user_agent(&self) -> Option<&HeaderValue> {
+        self.client.user_agent()
+    }
+
+    fn proxy(&self) -> Option<&Url> {
+        None
+    }
+
+    #[cfg(feature = "test-support")]
+    fn as_fake(&self) -> &FakeHttpClient {
+        self.client.as_fake()
     }
 }
 

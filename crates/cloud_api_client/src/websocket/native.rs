@@ -8,7 +8,7 @@ use futures::stream::{SplitSink, SplitStream};
 use futures::{FutureExt as _, SinkExt as _, StreamExt as _, TryStreamExt as _};
 use futures_lite::future::yield_now;
 use gpui::{App, AppContext, Task};
-use http_client::http::request;
+use http_client::{http::request, is_local_host};
 use tokio_rustls::TlsConnector;
 use yawc::frame::Frame;
 use yawc::{TcpWebSocket, WebSocket};
@@ -76,6 +76,11 @@ impl CloudApiClient {
                 scheme => Err(anyhow!("invalid URL scheme: {scheme}"))?,
             })
             .map_err(|_| anyhow!("failed to set URL scheme"))?;
+        if !connect_url.host_str().is_some_and(is_local_host) {
+            return Err(anyhow!(
+                "cloud websocket connections are disabled in local-only mode"
+            ));
+        }
 
         let credentials = self.credentials.read();
         let credentials = credentials.as_ref().context("no credentials provided")?;

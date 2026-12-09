@@ -759,28 +759,14 @@ impl JsonSchema for LanguageModelProviderSetting {
     }
 
     fn json_schema(_: &mut schemars::SchemaGenerator) -> schemars::Schema {
-        // list the builtin providers as a subset so that we still auto complete them in the settings
         json_schema!({
             "anyOf": [
                 {
                     "type": "string",
                     "enum": [
-                        "amazon-bedrock",
-                        "anthropic",
-                        "copilot_chat",
-                        "deepseek",
-                        "google",
                         "lmstudio",
-                        "mistral",
                         "ollama",
-                        "openai",
-                        "openai-subscribed",
-                        "opencode",
-                        "openrouter",
-                        "vercel_ai_gateway",
-                        "x_ai",
-                        "x_ai_subscribed",
-                        "zed.dev"
+                        "llama.cpp"
                     ]
                 },
                 {
