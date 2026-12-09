@@ -248,7 +248,7 @@ impl EventEmitter<MessageEditorEvent> for MessageEditor {}
 
 /// Each command type defines how its entries are invoked, and only `command` entries are
 /// invoked as `/name`. ACP forbids showing any other type as a slash command, including
-/// types Zed doesn't know. `AcpThread` keeps the complete list.
+/// types Zoddy doesn't know. `AcpThread` keeps the complete list.
 fn slash_commands(commands: Vec<acp_v2::AvailableCommand>) -> Vec<acp_v2::AvailableCommand> {
     commands
         .into_iter()

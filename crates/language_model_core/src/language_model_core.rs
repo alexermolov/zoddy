@@ -143,12 +143,12 @@ impl LanguageModelCompletionEvent {
 /// Normalized semantic classification of a provider-originated rejection.
 ///
 /// Each language model provider reports failures with its own wire format
-/// (Anthropic's `error.type` strings, OpenRouter's numeric codes, Zed cloud's
+/// (Anthropic's `error.type` strings, OpenRouter's numeric codes, Zoddy cloud's
 /// `upstream_http_*` codes, ...). Callers that need to react to a rejection's
 /// meaning — deciding whether to retry, which message to show — shouldn't
 /// have to match on every provider's raw vocabulary. Wire-level parsing stays
 /// local to each provider crate, but is mapped once into this shared
-/// category so the rest of Zed only needs to understand one vocabulary.
+/// category so the rest of Zoddy only needs to understand one vocabulary.
 ///
 /// A category does not replace `ProviderRejection`'s `status`, `code`, and
 /// `message` fields: those are always preserved verbatim alongside it so a

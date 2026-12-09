@@ -11,20 +11,20 @@
 //! Unless `trust_all_worktrees` auto trust is enabled, does not trust anything that was not persisted before.
 //! When dealing with "restricted" and other related concepts in the API, it means all explicitly restricted, after any of the [`TrustedWorktreesStore::can_trust`] and [`TrustedWorktreesStore::can_trust_global`] calls.
 //!
-//! Zed does not consider invisible, `worktree.is_visible() == false` worktrees in Zed, as those are programmatically created inside Zed for internal needs, e.g. a tmp dir for `keymap_editor.rs` needs.
+//! Zoddy does not consider invisible, `worktree.is_visible() == false` worktrees in Zed, as those are programmatically created inside Zoddy for internal needs, e.g. a tmp dir for `keymap_editor.rs` needs.
 //!
 //!
 //! Path rust hierarchy.
 //!
-//! Zed has multiple layers of trust, based on the requests and [`PathTrust`] enum variants.
+//! Zoddy has multiple layers of trust, based on the requests and [`PathTrust`] enum variants.
 //! From the least to the most trusted level:
 //!
 //! * "single file worktree"
 //!
-//! After opening an empty Zed it's possible to open just a file, same as after opening a directory in Zed it's possible to open a file outside of this directory.
+//! After opening an empty Zoddy it's possible to open just a file, same as after opening a directory in Zoddy it's possible to open a file outside of this directory.
 //! Usual scenario for both cases is opening Zed's settings.json file via `zed: open settings file` command: that starts a language server for a new file open, which originates from a newly created, single file worktree.
 //!
-//! Spawning a language server is potentially dangerous, and Zed needs to restrict that by default.
+//! Spawning a language server is potentially dangerous, and Zoddy needs to restrict that by default.
 //! Each single file worktree requires a separate trust permission, unless a more global level is trusted.
 //!
 //! * "directory worktree"
@@ -573,7 +573,7 @@ impl TrustedWorktreesStore {
         };
         let worktree_path = worktree.read(cx).abs_path();
         let path_style = worktree.read(cx).path_style();
-        // Zed opened an "internal" directory: e.g. a tmp dir for `keymap_editor.rs` needs.
+        // Zoddy opened an "internal" directory: e.g. a tmp dir for `keymap_editor.rs` needs.
         if !worktree.read(cx).is_visible() {
             log::debug!("Skipping worktree trust checks for not visible {worktree_path:?}");
             return true;

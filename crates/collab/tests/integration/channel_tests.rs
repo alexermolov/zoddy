@@ -1082,7 +1082,7 @@ async fn test_channel_link_notifications(
 
     executor.run_until_parked();
 
-    // we have an admin (a), member (b) and guest (c) all part of the zed channel.
+    // we have an admin (a), member (b) and guest (c) all part of the zoddy channel.
 
     // create a new private channel, make it public, and move it under the previous one, and verify it shows for b and not c
     let active_channel = client_a

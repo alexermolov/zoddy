@@ -1,6 +1,6 @@
 //! A native GitHub OAuth device-code flow for Copilot.
 //!
-//! Historically, Zed relied on the Copilot language server to perform the
+//! Historically, Zoddy relied on the Copilot language server to perform the
 //! OAuth flow and then read the resulting token out of the language server's
 //! on-disk storage. That coupling was fragile. Instead, each Copilot provider
 //! (agent and edit predictions) now drives this device-code flow itself and

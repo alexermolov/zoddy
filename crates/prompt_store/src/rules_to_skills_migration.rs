@@ -32,7 +32,7 @@
 //! The migration is intentionally non-destructive: rule rows in the LMDB
 //! database are left in place after the migration. That way users can
 //! still see and edit their Rules via the existing UI, and a user who
-//! downgrades to a Zed build without skills support won't lose anything.
+//! downgrades to a Zoddy build without skills support won't lose anything.
 
 use std::collections::HashSet;
 use std::path::{Path, PathBuf};

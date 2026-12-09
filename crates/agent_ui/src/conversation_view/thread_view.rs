@@ -12450,7 +12450,7 @@ impl ThreadView {
             ThreadError::RateLimitExceeded { provider } => self.render_error_callout(
                 "Rate Limit Reached",
                 format!(
-                    "{provider}'s rate limit was reached. Zed will retry automatically. \
+                    "{provider}'s rate limit was reached. Zoddy will retry automatically. \
                     You can also wait a moment and try again."
                 )
                 .into(),
@@ -12461,7 +12461,7 @@ impl ThreadView {
             ThreadError::ServerOverloaded { provider } => self.render_error_callout(
                 "Provider Unavailable",
                 format!(
-                    "{provider}'s servers are temporarily unavailable. Zed will retry \
+                    "{provider}'s servers are temporarily unavailable. Zoddy will retry \
                     automatically. If the problem persists, check the provider's status page."
                 )
                 .into(),
@@ -12481,7 +12481,7 @@ impl ThreadView {
             ThreadError::StreamError { provider } => self.render_error_callout(
                 "Connection Interrupted",
                 format!(
-                    "The connection to {provider}'s API was interrupted. Zed will retry \
+                    "The connection to {provider}'s API was interrupted. Zoddy will retry \
                     automatically. If the problem persists, check your network connection."
                 )
                 .into(),

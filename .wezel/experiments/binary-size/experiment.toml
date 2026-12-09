@@ -1,6 +1,6 @@
 #:schema ../../schema.json
 
-description = "Measures the size of the Zed binary shipped in the Linux bundle"
+description = "Measures the size of the Zoddy binary shipped in the Linux bundle"
 
 [step.exec.bundle-linux]
 cmd = "./script/bundle-linux"

@@ -1,5 +1,5 @@
 ---
-title: Zed Industries Privacy Policy
+title: Zoddy Industries Privacy Policy
 slug: privacy-policy
 ---
 
@@ -7,11 +7,11 @@ slug: privacy-policy
 
 ## Summary
 
-Zed Industries collects user information (name, email, username, IP address, etc.), device and usage data, and web analytics to improve our products and services, as well as payment details if you subscribe. We process but do not store audio/video/screenshare from collaboration sessions. How each Zed Industries product handles your source code is described in our [Terms of Services](https://zed.dev/terms) and product specific terms.
+Zed Industries collects user information (name, email, username, IP address, etc.), device and usage data, and web analytics to improve our products and services, as well as payment details if you subscribe. We process but do not store audio/video/screenshare from collaboration sessions. How each Zoddy Industries product handles your source code is described in our [Terms of Services](https://zed.dev/terms) and product specific terms.
 
 **We don’t sell your data and we don’t allow AI providers to train on it**
 
-- **You control Zed editor telemetry** — disable it in Settings or learn more at [https://zed.dev/docs/telemetry](https://zed.dev/docs/telemetry)
+- **You control Zoddy editor telemetry** — disable it in Settings or learn more at [https://zed.dev/docs/telemetry](https://zed.dev/docs/telemetry)
 
 - **We honor Global Privacy Control** (GPC) signals from your browser
 
@@ -21,7 +21,7 @@ Questions? Contact us at [privacy@zed.dev](mailto:privacy@zed.dev). The full pol
 
 ## Introduction
 
-This Privacy Policy explains how Zed Industries, Inc. (“**Zed Industries**,” “**we**,” “**our**,” or “**us**”) collects, uses, and shares your personal data when you use our websites (including [https://zed.dev](https://zed.dev)), our downloadable software (“**Software**”), our subscription service (“**Services**”), or otherwise interact with us.
+This Privacy Policy explains how Zoddy Industries, Inc. (“**Zed Industries**,” “**we**,” “**our**,” or “**us**”) collects, uses, and shares your personal data when you use our websites (including [https://zed.dev](https://zed.dev)), our downloadable software (“**Software**”), our subscription service (“**Services**”), or otherwise interact with us.
 
 As used in this Privacy Policy, “personal data” means any information relating to an identified or identifiable individual and includes any information that constitutes “personally identifiable information,” “personal data,” or “personal information” under applicable privacy or data protection laws or regulations.
 
@@ -31,27 +31,27 @@ You acknowledge the collection, use, disclosure, procedures, and other processin
 
 We may collect personal data from or about you and your devices from the sources and in the manner described below. If you do not provide requested data, some features may not work - either because we need that data to deliver them, or because we’re legally required to collect it.
 
-Certain data described in this section may be processed by Zed Industries as a data processor on your behalf. In those cases, you determine the purposes and lawful basis for that processing, as set forth in our Data Processing Agreement.
+Certain data described in this section may be processed by Zoddy Industries as a data processor on your behalf. In those cases, you determine the purposes and lawful basis for that processing, as set forth in our Data Processing Agreement.
 
 ### Personal Data You Provide to Us
 
-- **Contact Information** - We may collect your personal data when you inquire about Zed Industries, our products and services, or when you otherwise interact with us, including when you sign up for, attend, or take part in our demos, events, or webinars. This data may include your full name, work email, company name, company size, and any other data you share with us.
+- **Contact Information** - We may collect your personal data when you inquire about Zoddy Industries, our products and services, or when you otherwise interact with us, including when you sign up for, attend, or take part in our demos, events, or webinars. This data may include your full name, work email, company name, company size, and any other data you share with us.
 
 - **Communications** - When you contact us directly, we may receive personal data about you, such as your name, email address, message contents and attachments, and - if you join a live collaboration session - we process, but do not store, your audio and shared screen. When you sign up for news and updates, we will collect your email address and any other data you share. When you communicate with us online, our third-party vendors may receive and store these communications on our behalf. Our emails may include tracking pixels to track information about how you interact with our emails, such as whether you open them and whether you access any included links, your approximate Location Information (described below) based on your IP address, and Device Information (described below), to improve our website, products, and services.
 
-- **Account Information** - When you create an Account with Zed Industries, we collect the data you provide to create, update, or manage your Services account. Examples include: your name, username, and email address.
+- **Account Information** - When you create an Account with Zoddy Industries, we collect the data you provide to create, update, or manage your Services account. Examples include: your name, username, and email address.
 
 - **Careers** - If you apply for a job with us, you may submit your contact information and your resume online. We will collect any information you choose to provide on your resume, such as your contact information, education, and employment experience.
 
 - **Payment Information** - If you make a payment, your payment details, such as credit card, address, phone number, or other financial information, are collected by our third-party payment processor on our behalf. Zed Industries does not collect, process, or store your payment information directly.
 
-- **Regarding Third-Party Services** - If you use or integrate third-party tools or link third-party services with the Software or Services, we may receive personal data about you, such as your [GitHub username and other related information](https://docs.github.com/en/apps/oauth-apps/using-oauth-apps/connecting-with-third-party-applications) that permits us to authenticate your user identity and keep your account secure. You can learn more about Zed Industries’ third party integrations here: [https://zed.dev/acceptable-use-policies](https://zed.dev/acceptable-use-policies) (“Acceptable Use Policy”)
+- **Regarding Third-Party Services** - If you use or integrate third-party tools or link third-party services with the Software or Services, we may receive personal data about you, such as your [GitHub username and other related information](https://docs.github.com/en/apps/oauth-apps/using-oauth-apps/connecting-with-third-party-applications) that permits us to authenticate your user identity and keep your account secure. You can learn more about Zoddy Industries’ third party integrations here: [https://zed.dev/acceptable-use-policies](https://zed.dev/acceptable-use-policies) (“Acceptable Use Policy”)
 
 ### Personal Data We Collect When You Use Our Websites, Software, or Services
 
-- **Website, Software, and Services Telemetry** - We automatically collect telemetry - technical logs, metrics, and usage data - to improve and support Zed Industries’s websites, Software, and Services. When you sign into or use the websites or Services (including via the Software) we collect telemetry on our servers related to use of the websites and Services.
+- **Website, Software, and Services Telemetry** - We automatically collect telemetry - technical logs, metrics, and usage data - to improve and support Zoddy Industries’s websites, Software, and Services. When you sign into or use the websites or Services (including via the Software) we collect telemetry on our servers related to use of the websites and Services.
 
-- **Device and Location Information** - When you use the website, Software, or Services we may collect information about your device and software, including IP address (and inferred approximate location), device type, device identifiers, browser (type, version, user-agent, and language), and operating system or mobile device type. We do so to support improving and securing the Software and Services. Zed Industries does not collect precise location information.
+- **Device and Location Information** - When you use the website, Software, or Services we may collect information about your device and software, including IP address (and inferred approximate location), device type, device identifiers, browser (type, version, user-agent, and language), and operating system or mobile device type. We do so to support improving and securing the Software and Services. Zoddy Industries does not collect precise location information.
 
 - **Usage Information** - We automatically collect information about how you use our website and Services, like the pages or other content you view and the dates and times of your visits. We do so to support improving and securing the websites, Software, and Services.
 
@@ -93,13 +93,13 @@ The disclosures described below relate to Zoddy Industries’s processing as a d
 
 - **Zed Industries does not sell your personal data to third-parties**.  We also do not share your data with third-parties for the purposes of cross-context advertising.
 
-- **Partners and Affiliates** - We may share information we receive to our current or future affiliates (companies under common ownership with Zed Industries) for any of the lawful business purposes described in this Privacy Policy above.
+- **Partners and Affiliates** - We may share information we receive to our current or future affiliates (companies under common ownership with Zoddy Industries) for any of the lawful business purposes described in this Privacy Policy above.
 
 - **Vendors and Services Providers** - We may disclose information we receive to vendors and service providers retained in connection with operating, maintaining, or monitoring our websites, products, and services for any of the lawful business purposes described in this Privacy Policy above.
 
-- **AI Services Providers** - We may disclose information we receive to vendors that provide artificial intelligence services in connection with our websites, software, or services for legitimate business purposes only, including product functionality and performance monitoring. Zed Industries requires its third-party AI service providers to contractually commit not to use this information for AI training purposes.
+- **AI Services Providers** - We may disclose information we receive to vendors that provide artificial intelligence services in connection with our websites, software, or services for legitimate business purposes only, including product functionality and performance monitoring. Zoddy Industries requires its third-party AI service providers to contractually commit not to use this information for AI training purposes.
 
-- **Web Analytics** - We use analytics services such as Amplitude to collect and process certain analytics data related to your use of our websites. These services utilize first-party cookies to collect information about your use of our websites, apps, and online resources via HTTP referrer and/or depending on your choices regarding cookies. Zed Industries does not use third-party tracking cookies that collect your activity for other websites.
+- **Web Analytics** - We use analytics services such as Amplitude to collect and process certain analytics data related to your use of our websites. These services utilize first-party cookies to collect information about your use of our websites, apps, and online resources via HTTP referrer and/or depending on your choices regarding cookies. Zoddy Industries does not use third-party tracking cookies that collect your activity for other websites.
 
 - **As Required By Law and Similar Disclosures** - We may access, preserve, and disclose your information if we believe doing so is required or appropriate to:
 
@@ -143,7 +143,7 @@ Depending on where you are located, applicable data protection laws may provide 
 
 Regardless of where you are located, you may exercise these rights by contacting us at [privacy@zed.dev](mailto:privacy@zed.dev) or by using the contact details at the end of this Privacy Policy. Please include the subject line “Privacy Request” and include: (1) the specific right you wish to exercise, (2) your account email address, and (3) any details that help us locate your data.
 
-Before fulfilling your request, we may ask you to provide reasonable information to verify your identity. Zed Industries will respond to and, where feasible, fulfill these requests without undue delay and in any event, within one month. Complex requests may require an additional 60 days with notice provided to you.
+Before fulfilling your request, we may ask you to provide reasonable information to verify your identity. Zoddy Industries will respond to and, where feasible, fulfill these requests without undue delay and in any event, within one month. Complex requests may require an additional 60 days with notice provided to you.
 
 Please note that there are exceptions and limitations to each of these rights, and that while any changes you make will be reflected in active user databases within a reasonable period of time, we may retain personal data for backups, archiving, prevention of fraud and abuse, satisfaction of legal obligations, or where we otherwise reasonably believe that we have a legitimate and lawful reason to do so.
 
@@ -159,7 +159,7 @@ When you request deletion, we take measures to delete your personal data or anon
 
 ## Security
 
-Designing Zed Industries and our Services with “secure-by-default” as an objective is of utmost importance to us. We implement appropriate technical and organizational measures, including encryption in transit and at rest, access controls, and regular security assessments, and strive to follow industry best-practice in order to uphold that principle.
+Designing Zoddy Industries and our Services with “secure-by-default” as an objective is of utmost importance to us. We implement appropriate technical and organizational measures, including encryption in transit and at rest, access controls, and regular security assessments, and strive to follow industry best-practice in order to uphold that principle.
 
 Zed Industries will notify affected users without undue delay should an incident materially affect their security or privacy. However, because no electronic transmission or storage of data can be proven entirely secure, we can make no guarantees as to the security or privacy of your data.
 
@@ -173,13 +173,13 @@ Our websites, products, and services are hosted in the United States (“**U.S.*
 
 ## Changes to this Privacy Policy
 
-We will post any adjustments to the Privacy Policy on this page, and the revised version will be effective when it is posted, unless it includes material changes. For material changes, the revised version will be effective 30 days after it is posted. Registered customers will be notified of material privacy policy changes via the email on file with Zed Industries.
+We will post any adjustments to the Privacy Policy on this page, and the revised version will be effective when it is posted, unless it includes material changes. For material changes, the revised version will be effective 30 days after it is posted. Registered customers will be notified of material privacy policy changes via the email on file with Zoddy Industries.
 
 ## Contact Information
 
-When data is used as outlined in this Privacy Policy, Zed Industries is the data controller and responsible for the processing of your personal data. When Zed Industries processes personal data on your behalf as a data processor, the terms of our Data Processing Agreement apply. If you have any questions, comments, or concerns about our processing activities, please email us at [privacy@zed.dev](mailto:privacy@zed.dev) or write to us at:
+When data is used as outlined in this Privacy Policy, Zoddy Industries is the data controller and responsible for the processing of your personal data. When Zoddy Industries processes personal data on your behalf as a data processor, the terms of our Data Processing Agreement apply. If you have any questions, comments, or concerns about our processing activities, please email us at [privacy@zed.dev](mailto:privacy@zed.dev) or write to us at:
 
-Zed Industries, Inc.  
-2590 Welton St  
-Suite 200, PO Box 1916  
+Zoddy free.
+2590 Welton St
+Suite 200, PO Box 1916
 Denver, CO 80205

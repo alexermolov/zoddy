@@ -308,7 +308,7 @@ async fn test_db_channel_moving(db: &Arc<Database>) {
 
     // sanity check
     //     /- gpui2
-    // zed -- crdb - livestreaming - livestreaming_sub
+    // zoddy -- crdb - livestreaming - livestreaming_sub
     let result = db.get_channels_for_user(a_id).await.unwrap();
     assert_channel_tree(
         result.channels,
@@ -327,7 +327,7 @@ async fn test_db_channel_moving(db: &Arc<Database>) {
         .unwrap();
 
     //     /- gpui2
-    // zed -- crdb -- livestreaming
+    // zoddy -- crdb -- livestreaming
     //             \- livestreaming_sub
     let result = db.get_channels_for_user(a_id).await.unwrap();
     assert_channel_tree(
@@ -344,7 +344,7 @@ async fn test_db_channel_moving(db: &Arc<Database>) {
     // Check that we can move a whole subtree at once
     db.move_channel(crdb_id, gpui2_id, a_id).await.unwrap();
 
-    // zed -- gpui2 -- crdb -- livestreaming
+    // zoddy -- gpui2 -- crdb -- livestreaming
     //                      \- livestreaming_sub
     let result = db.get_channels_for_user(a_id).await.unwrap();
     assert_channel_tree(

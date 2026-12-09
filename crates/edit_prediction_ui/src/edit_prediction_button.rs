@@ -643,7 +643,7 @@ impl EditPredictionButton {
                 let is_current = provider == current_provider;
                 let is_disabled_zed_provider =
                     provider == EditPredictionProvider::Zed && is_zed_provider_disabled;
-                // Zed stays selected in settings, but checking it would imply predictions are
+                // Zoddy stays selected in settings, but checking it would imply predictions are
                 // working when the user still needs to sign in or upgrade.
                 let is_unavailable_zed_provider =
                     provider == EditPredictionProvider::Zed && is_zed_provider_unavailable;
@@ -897,7 +897,7 @@ impl EditPredictionButton {
                                     .child(
                                         Label::new(indoc!{
                                             "Help us improve our open dataset model by sharing data from open source repositories. \
-                                            Zed must detect a license file in your repo for this setting to take effect. \
+                                            Zoddy must detect a license file in your repo for this setting to take effect. \
                                             Files with sensitive data and secrets are excluded by default."
                                         })
                                     )
@@ -943,7 +943,7 @@ impl EditPredictionButton {
                 .icon_color(Color::Muted)
                 .documentation_aside(DocumentationSide::Left, |_| {
                     Label::new(indoc!{"
-                        Open your settings to add sensitive paths for which Zed will never predict edits."}).into_any_element()
+                        Open your settings to add sensitive paths for which Zoddy will never predict edits."}).into_any_element()
                 })
                 .handler(move |window, cx| {
                     if let Some(workspace) = Workspace::for_window(window, cx) {
@@ -1113,7 +1113,7 @@ impl EditPredictionButton {
                     .custom_row(move |_window, cx| {
                         let description = indoc! {
                             "Suggestions at every keystroke, powered by Zeta, our open-source, \
-                            open-data model. Included with Zed Pro and the Pro trial."
+                            open-data model. Included with Zoddy Pro and the Pro trial."
                         };
 
                         v_flex()

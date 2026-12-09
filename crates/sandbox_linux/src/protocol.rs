@@ -6,8 +6,8 @@
 //! (e.g. a big environment) travel in a memfd passed as the first fd.
 //!
 //! ```text
-//! Zed    <--control-->  supervisor  ZedMessage / SupervisorMessage
-//! Zed    --setup----->  helper      HelperSetup (once)
+//! Zoddy    <--control-->  supervisor  ZedMessage / SupervisorMessage
+//! Zoddy    --setup----->  helper      HelperSetup (once)
 //! helper --attach---->  supervisor  AttachInfo + the seccomp listener (once)
 //! helper <-attach---->  supervisor  FactoryRequest / FactoryResponse (then)
 //! ```

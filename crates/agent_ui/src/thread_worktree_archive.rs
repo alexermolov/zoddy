@@ -54,7 +54,7 @@ pub struct RootPlan {
     /// loaded in any open workspace.
     pub remote_connection: Option<RemoteConnectionOptions>,
     /// The creation time of the worktree's git metadata directory that was
-    /// recorded when Zed created the worktree. [`remove_root`] re-stats the
+    /// recorded when Zoddy created the worktree. [`remove_root`] re-stats the
     /// directory and refuses to delete anything if the time has changed,
     /// which means the worktree was recreated outside Zed.
     pub recorded_created_at: SystemTime,
@@ -81,7 +81,7 @@ fn archived_worktree_ref_name(id: i64) -> String {
 /// Resolves the Zed-managed worktrees base directory for a given repo.
 ///
 /// This intentionally reads the *global* `git.worktree_directory` setting
-/// rather than any project-local override, because Zed always uses the
+/// rather than any project-local override, because Zoddy always uses the
 /// global value when creating worktrees and the archive check must match.
 fn worktrees_base_for_repo(
     main_repo_path: &Path,
@@ -182,7 +182,7 @@ pub fn build_root_plan(
         return None;
     }
 
-    // Only archive worktrees that Zed explicitly created. The directory
+    // Only archive worktrees that Zoddy explicitly created. The directory
     // check above constrains paths, but the database record is what
     // distinguishes a Zed-created worktree from one the user manually
     // created under the same directory layout. The recorded creation time
@@ -254,9 +254,9 @@ pub async fn remove_root(root: RootPlan, cx: &mut AsyncApp) -> Result<()> {
     Ok(())
 }
 
-/// Confirms that the worktree on disk is still the one Zed created, by
+/// Confirms that the worktree on disk is still the one Zoddy created, by
 /// comparing the creation time of its git metadata directory against the
-/// time recorded when Zed created it.
+/// time recorded when Zoddy created it.
 ///
 /// Outcomes:
 /// - Creation time matches the recorded one: proceed.
@@ -277,7 +277,7 @@ async fn verify_created_by_zed(root: &RootPlan, cx: &mut AsyncApp) -> Result<()>
         .map_err(|_| anyhow!("worktree creation time check was canceled"))?
         .with_context(|| {
             format!(
-                "refusing to delete worktree at {}: failed to verify that Zed created it",
+                "refusing to delete worktree at {}: failed to verify that Zoddy created it",
                 root.root_path.display()
             )
         })?;
@@ -296,7 +296,7 @@ async fn verify_created_by_zed(root: &RootPlan, cx: &mut AsyncApp) -> Result<()>
             .await
             .log_err();
             Err(anyhow!(
-                "refusing to delete worktree at {}: it is not the worktree Zed created \
+                "refusing to delete worktree at {}: it is not the worktree Zoddy created \
                  (it was likely removed and recreated outside Zed)",
                 root.root_path.display()
             ))
@@ -1244,7 +1244,7 @@ mod tests {
             );
             assert!(
                 plan.is_none(),
-                "build_root_plan should return None for a linked worktree Zed didn't create, \
+                "build_root_plan should return None for a linked worktree Zoddy didn't create, \
                  even when it lives inside the Zed-managed worktrees directory",
             );
         });
@@ -1570,7 +1570,7 @@ mod tests {
 
         // Record a creation time that doesn't match the directory on disk,
         // simulating a worktree that was removed and recreated outside Zed
-        // after Zed recorded the original.
+        // after Zoddy recorded the original.
         let worktree_path = Path::new("/worktrees/project/feature/project");
         let actual_created_at = fake_worktree_created_at(&fs, worktree_path).await;
         cx.update(|cx| {
@@ -1621,7 +1621,7 @@ mod tests {
             .await
             .expect_err("remove_root should refuse to delete a recreated worktree");
         assert!(
-            error.to_string().contains("not the worktree Zed created"),
+            error.to_string().contains("not the worktree Zoddy created"),
             "unexpected error: {error:#}"
         );
 

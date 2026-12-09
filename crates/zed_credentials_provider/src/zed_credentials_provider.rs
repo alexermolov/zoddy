@@ -13,7 +13,7 @@ use release_channel::ReleaseChannel;
 /// An environment variable whose presence indicates that the system keychain
 /// should be used in development.
 ///
-/// By default, running Zed in development uses the development credentials
+/// By default, running Zoddy in development uses the development credentials
 /// provider. Setting this environment variable allows you to interact with the
 /// system keychain (for instance, if you need to test something).
 ///

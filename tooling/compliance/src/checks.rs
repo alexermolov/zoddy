@@ -82,7 +82,7 @@ impl fmt::Display for ReviewFailure {
             Self::Unreviewed => formatter
                 .write_str("No qualifying organization approval found for the pull request"),
             Self::UnexpectedZippyAction(failure) => {
-                write!(formatter, "Validating Zed Zippy change failed: {failure}")
+                write!(formatter, "Validating Zoddy Zippy change failed: {failure}")
             }
             Self::Other(error) => write!(formatter, "Failed to inspect review state: {error}"),
         }

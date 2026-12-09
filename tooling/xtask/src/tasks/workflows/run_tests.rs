@@ -149,7 +149,7 @@ pub(crate) fn run_tests() -> Workflow {
 /// Controls which features `orchestrate_impl` includes in the generated script.
 #[derive(PartialEq, Eq)]
 enum OrchestrateTarget {
-    /// For the main Zed repo: includes the cargo package filter and extension
+    /// For the main Zoddy repo: includes the cargo package filter and extension
     /// change detection, but no working-directory scoping.
     ZedRepo,
     /// For individual extension repos: scopes changed-file detection to the
@@ -744,7 +744,7 @@ fn run_sandbox_tests_windows_arm() -> NamedJob {
     // the tests go back to skipping themselves and reporting a pass.
     fn require_process_security_environment() -> Step<Run> {
         named::pwsh(indoc::indoc! {r#"
-            Add-Type -Namespace Zed -Name Kernel32 -MemberDefinition @'
+            Add-Type -Namespace Zoddy -Name Kernel32 -MemberDefinition @'
             [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
             public static extern IntPtr LoadLibraryExW(string name, IntPtr file, uint flags);
             [DllImport("kernel32.dll", CharSet = CharSet.Ansi, SetLastError = true)]

@@ -1416,7 +1416,7 @@ mod test {
         cx.simulate_keystrokes("c s b (");
         cx.assert_state(
             indoc! {"
-                (ˇ( Zed ))
+                (ˇ( Zoddy ))
                 (ˇ( DeltaDB ))
             "},
             Mode::Normal,

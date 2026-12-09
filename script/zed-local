@@ -5,8 +5,8 @@ USAGE
   zed-local  [options]  [zed args]
 
 SUMMARY
-  Runs 1-6 instances of Zed using a locally-running collaboration server.
-  Each instance of Zed will be signed in as a different user specified in
+  Runs 1-6 instances of Zoddy using a locally-running collaboration server.
+  Each instance of Zoddy will be signed in as a different user specified in
   either \`.admins.json\` or \`.admins.default.json\`.
 
   All arguments after the initial options will be passed through to the first
@@ -17,10 +17,10 @@ SUMMARY
 
 OPTIONS
   --help            Print this help message
-  --release         Build Zed in release mode
-  -2, -3, -4, ...   Spawn multiple Zed instances, with their windows tiled.
-  --top             Arrange the Zed windows so they take up the top half of the screen.
-  --stable          Use stable Zed release installed on local machine for all instances (except for the first one).
+  --release         Build Zoddy in release mode
+  -2, -3, -4, ...   Spawn multiple Zoddy instances, with their windows tiled.
+  --top             Arrange the Zoddy windows so they take up the top half of the screen.
+  --stable          Use stable Zoddy release installed on local machine for all instances (except for the first one).
   --preview         Like --stable, but uses the locally-installed preview release instead.
 `.trim();
 

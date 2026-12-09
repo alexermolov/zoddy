@@ -846,7 +846,7 @@ impl AcpV2Connection {
         Ok(())
     }
 
-    /// `session/options` is still a draft, so Zed only uses it with the ACP beta flag.
+    /// `session/options` is still a draft, so Zoddy only uses it with the ACP beta flag.
     fn supports_initial_config_options(&self, cx: &App) -> bool {
         cx.has_flag::<AcpBetaFeatureFlag>()
             && self

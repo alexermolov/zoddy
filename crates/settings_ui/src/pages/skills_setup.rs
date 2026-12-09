@@ -48,7 +48,7 @@ impl DeletedSkill {
 /// Which machine, and through what, a skill's files are read, written and
 /// deleted.
 pub(crate) enum SkillLocation {
-    /// The machine Zed runs on.
+    /// The machine Zoddy runs on.
     Local,
     /// The remote machine's `~/.agents/skills`.
     RemoteGlobal(Entity<Project>),

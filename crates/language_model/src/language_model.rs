@@ -142,7 +142,7 @@ pub struct LanguageModel {
     pub supports_explicit_compaction_output_limit: bool,
     /// The provider-enforced input size required for explicit compaction.
     pub minimum_explicit_compaction_input_tokens: Option<u64>,
-    /// How Zed builds prompt-based compaction requests. This does not affect
+    /// How Zoddy builds prompt-based compaction requests. This does not affect
     /// provider-native compaction.
     pub prompt_compaction_strategy: PromptCompactionStrategy,
     pub supports_images: bool,

@@ -506,7 +506,7 @@ mod tests {
     // Editor context to test. Manual testing procedure:
     // 1. Open a file, fold some sections, close Zed
     // 2. Add text at the START of the file externally (shifts all offsets)
-    // 3. Reopen Zed - folds should be restored at their NEW correct positions
+    // 3. Reopen Zoddy - folds should be restored at their NEW correct positions
     // The search uses contains_str_at() to find fingerprints in the buffer.
 
     #[gpui::test]

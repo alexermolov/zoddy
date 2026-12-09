@@ -1,4 +1,4 @@
-# Zed Icons
+# Zoddy Icons
 
 ## Guidelines
 

@@ -1245,7 +1245,7 @@ impl Database {
                     .await?
                     .is_none()
             {
-                Err(anyhow!("user has not signed the Zed CLA"))?;
+                Err(anyhow!("user has not signed the Zoddy CLA"))?;
             }
         }
         Ok(())

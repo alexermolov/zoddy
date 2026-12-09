@@ -1,7 +1,7 @@
 //! The supervisor process (`zed --zoddy-sandbox-linux-supervisor`).
 //!
 //! One per [`SandboxContext`](crate::SandboxContext). The main thread polls:
-//! - the control socket from Zed ([`CONTROL_FD`]): requests, prompt replies;
+//! - the control socket from Zoddy ([`CONTROL_FD`]): requests, prompt replies;
 //! - pending attach sockets, each waiting for one helper's listener fd;
 //! - seccomp listeners, one per running execution, for when it ends.
 //!
@@ -12,7 +12,7 @@
 //! it, so the listener identifies the sandbox; nothing the sandboxed process
 //! sends can claim another identity.
 //!
-//! The process exits when Zed shuts down the control socket. Listeners close
+//! The process exits when Zoddy shuts down the control socket. Listeners close
 //! with it, after which every trapped syscall fails with `ENOSYS`.
 
 use std::collections::{HashMap, VecDeque};
@@ -360,7 +360,7 @@ impl Shared {
         allowed
     }
 
-    /// Tell Zed a policy rule (or a handler) denied an operation.
+    /// Tell Zoddy a policy rule (or a handler) denied an operation.
     pub fn report_denial(&self, sandbox: SandboxId, requests: Vec<RequestedAccess>, tid: i32) {
         self.send(&SupervisorMessage::Denied {
             sandbox,
@@ -393,7 +393,7 @@ pub(crate) fn run() -> ! {
         eprintln!("zed sandbox supervisor: {error}");
         std::process::exit(1);
     }
-    // SAFETY: Zed spawns the supervisor with exactly this descriptor.
+    // SAFETY: Zoddy spawns the supervisor with exactly this descriptor.
     let control = match unsafe { sys::inherited_fd(CONTROL_FD) } {
         Ok(control) => control,
         Err(error) => {
@@ -515,7 +515,7 @@ impl Supervisor {
         }
     }
 
-    /// Handle one control message. Returns `false` once Zed has gone away.
+    /// Handle one control message. Returns `false` once Zoddy has gone away.
     fn handle_control(&mut self) -> bool {
         let (message, fds) = match receive_message::<ZedMessage>(self.shared.control.as_fd()) {
             Ok(Some(message)) => message,

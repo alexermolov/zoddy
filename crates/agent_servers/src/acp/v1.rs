@@ -83,7 +83,7 @@ pub struct AcpConnection {
     auth_status: Option<Rc<ConnectionAuthStatus>>,
     agent_server_store: WeakEntity<AgentServerStore>,
     agent_capabilities: acp::AgentCapabilities,
-    /// Whether Zed advertised the subagents capability on this connection.
+    /// Whether Zoddy advertised the subagents capability on this connection.
     accepts_subagent_updates: bool,
     request_elicitations: Entity<ElicitationStore>,
     defaults: AcpConnectionDefaults,
@@ -956,7 +956,7 @@ impl AcpConnection {
         self.agent_capabilities.session_capabilities.close.is_some()
     }
 
-    /// `session/options` is still a draft, so Zed only uses it with the ACP beta flag.
+    /// `session/options` is still a draft, so Zoddy only uses it with the ACP beta flag.
     fn agent_supports_initial_config_options(&self, cx: &App) -> bool {
         cx.has_flag::<AcpBetaFeatureFlag>()
             && self
@@ -5690,7 +5690,7 @@ mod tests {
                         url_elicitation_id.clone(),
                         "https://auth.example.com/device",
                     ),
-                    "Authorize Zed in your browser",
+                    "Authorize Zoddy in your browser",
                 ),
                 acp::CompleteElicitationNotification::new(url_elicitation_id),
                 cx,
@@ -10714,7 +10714,7 @@ fn handle_session_notification(
     ) && !ctx.accepts_subagent_updates
     {
         log::warn!(
-            "Ignoring a subagents update for {session_id:?}: Zed did not advertise the subagents capability"
+            "Ignoring a subagents update for {session_id:?}: Zoddy did not advertise the subagents capability"
         );
         return;
     }

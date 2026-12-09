@@ -3953,7 +3953,7 @@ impl GitBinary {
                     command.env("GIT_SSH_COMMAND", ssh_command);
                 }
                 // Neither of these should be able to route back to a prompt via a
-                // value inherited from the environment Zed was launched with.
+                // value inherited from the environment Zoddy was launched with.
                 command.env_remove("GIT_ASKPASS");
                 command.env_remove("SSH_ASKPASS");
                 remote_command_output(command.output().await?)
@@ -3966,7 +3966,7 @@ impl GitBinary {
     async fn batch_mode_ssh_command(&self, env: &HashMap<String, String>) -> Option<String> {
         // Same precedence the spawned command ends up with: the project
         // environment is applied over `self.envs`, and both over the environment
-        // Zed itself was launched with, which the child inherits.
+        // Zoddy itself was launched with, which the child inherits.
         let inherited = |key: &str| {
             env.get(key)
                 .or_else(|| self.envs.get(key))

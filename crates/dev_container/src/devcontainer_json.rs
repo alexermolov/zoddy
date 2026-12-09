@@ -408,13 +408,13 @@ impl<'de> Deserialize<'de> for ZedCustomizationsWrapper {
         D: Deserializer<'de>,
     {
         let value = Value::deserialize(deserializer)?;
-        let zed = value
+        let zoddy = value
             .get("zed")
             .map(|zed_value| serde_json_lenient::from_value::<ZedCustomization>(zed_value.clone()))
             .transpose()
             .map_err(serde::de::Error::custom)?
             .unwrap_or_default();
-        Ok(ZedCustomizationsWrapper { zed })
+        Ok(ZedCustomizationsWrapper { zoddy })
     }
 }
 
@@ -774,7 +774,7 @@ mod test {
 
         assert!(
             result.is_ok(),
-            "Should handle missing zed key in customizations, but got: {:?}",
+            "Should handle missing zoddy key in customizations, but got: {:?}",
             result.err()
         );
         let devcontainer = result.expect("ok");

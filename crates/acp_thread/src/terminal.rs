@@ -81,7 +81,7 @@ pub enum SandboxNetworkAccess {
 pub enum SandboxCreationError {
     /// No usable `bwrap` binary was found on `PATH`.
     BwrapNotFound,
-    /// The only `bwrap` found is setuid-root, which Zed refuses to run.
+    /// The only `bwrap` found is setuid-root, which Zoddy refuses to run.
     SetuidRejected,
     /// `bwrap` is present but couldn't set up the sandbox (typically because
     /// unprivileged user namespaces are disabled).
@@ -112,7 +112,7 @@ impl SandboxCreationError {
                     .to_string()
             }
             SandboxCreationError::SetuidRejected => {
-                "The only `bwrap` available is setuid-root, which Zed refuses to run. Install \
+                "The only `bwrap` available is setuid-root, which Zoddy refuses to run. Install \
                  a non-setuid Bubblewrap to let the agent sandbox terminal commands."
                     .to_string()
             }
@@ -707,7 +707,7 @@ impl Terminal {
         }
     }
 
-    /// Whether Zed may stop this agent-run terminal with `terminal/cancel`: the agent
+    /// Whether Zoddy may stop this agent-run terminal with `terminal/cancel`: the agent
     /// advertises it and hasn't reported an exit status.
     pub fn can_cancel(&self) -> bool {
         self.output.is_none() && self.display_state().is_some_and(|state| state.can_cancel)

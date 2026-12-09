@@ -1051,7 +1051,7 @@ impl Broker<'_> {
     }
 
     /// `kill`. Process groups and `-1` may include processes outside the
-    /// sandbox (e.g. Zed itself, if the sandbox inherited its group), so
+    /// sandbox (e.g. Zoddy itself, if the sandbox inherited its group), so
     /// those are emulated by signalling only the members.
     fn kill(&self, pid: i32, signal: i32) -> io::Result<Response> {
         if pid > 0 {

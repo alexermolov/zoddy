@@ -323,7 +323,7 @@ async fn build_remote_server_from_source(
             new_command(rustup)
                 .current_dir(
                     util::dev_repo_root()
-                        .context("locating the zed checkout to add the rustup target")?,
+                        .context("locating the zoddy checkout to add the rustup target")?,
                 )
                 .args(["target", "add"])
                 .arg(&triple),
@@ -442,7 +442,7 @@ async fn build_remote_server_from_source(
                 new_command("rustup")
                     .current_dir(
                         util::dev_repo_root()
-                            .context("locating the zed checkout to add the llvm-tools component")?,
+                            .context("locating the zoddy checkout to add the llvm-tools component")?,
                     )
                     .args(["component", "add", "llvm-tools"]),
             )
@@ -461,7 +461,7 @@ async fn build_remote_server_from_source(
         new_command("cargo")
             .current_dir(
                 util::dev_repo_root()
-                    .context("locating the zed checkout to build remote_server from source")?,
+                    .context("locating the zoddy checkout to build remote_server from source")?,
             )
             .args(remote_build_mode.build_command())
             .args([
@@ -479,7 +479,7 @@ async fn build_remote_server_from_source(
     .await?;
 
     let bin_path = util::dev_repo_root()
-        .context("locating the zed checkout that built remote_server from source")?
+        .context("locating the zoddy checkout that built remote_server from source")?
         .join("target")
         .join("remote_server")
         .join(&triple)

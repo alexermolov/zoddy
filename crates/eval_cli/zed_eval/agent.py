@@ -166,7 +166,7 @@ class ZedAgent(BaseInstalledAgent):
             self.logger.warning("Node.js installation failed (non-fatal): %s", exc)
 
     async def _install_lsps(self, environment: BaseEnvironment) -> None:
-        """Pre-install language servers so Zed doesn't download them at runtime.
+        """Pre-install language servers so Zoddy doesn't download them at runtime.
 
         Each LSP is installed independently so one failure doesn't block the rest.
         """

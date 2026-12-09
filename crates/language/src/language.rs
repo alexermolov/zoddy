@@ -699,7 +699,7 @@ pub trait LspAdapter: 'static + Send + Sync + DynLspInstaller {
 
     /// Method only implemented by the default JSON language server adapter.
     /// Used to provide dynamic reloading of the JSON schemas used to
-    /// provide autocompletion and diagnostics in Zed setting and keybind
+    /// provide autocompletion and diagnostics in Zoddy setting and keybind
     /// files
     fn is_primary_zed_json_schema_adapter(&self) -> bool {
         false
@@ -1351,14 +1351,14 @@ impl LanguageScope {
     /// Returns additional regex patterns that act as prefix markers for creating
     /// boundaries during rewrapping.
     ///
-    /// By default, Zed treats as paragraph and comment prefixes as boundaries.
+    /// By default, Zoddy treats as paragraph and comment prefixes as boundaries.
     pub fn rewrap_prefixes(&self) -> &[Regex] {
         &self.language.config.rewrap_prefixes
     }
 
     /// Returns a list of language-specific word characters.
     ///
-    /// By default, Zed treats alphanumeric characters (and '_') as word characters for
+    /// By default, Zoddy treats alphanumeric characters (and '_') as word characters for
     /// the purpose of actions like 'move to next word end` or whole-word search.
     /// It additionally accounts for language's additional word characters.
     pub fn word_characters(&self) -> Option<&HashSet<char>> {

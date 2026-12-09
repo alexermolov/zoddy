@@ -26,7 +26,7 @@
 //!```
 //!
 //! The keybindings themselves are managed independently by calling cx.bind_keys().
-//! (Though mostly when developing Zed itself, you just need to add a new line to
+//! (Though mostly when developing Zoddy itself, you just need to add a new line to
 //!  assets/keymaps/default-{platform}.json).
 //!
 //! ```ignore

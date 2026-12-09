@@ -30,9 +30,9 @@ use util::{paths::PathExt, shell::ShellKind};
 /// Path to the program used for askpass
 ///
 /// On Unix and remote servers, this defaults to the current executable.
-/// On Windows, this must be set to the CLI variant of zed via set_askpass_program(),
+/// On Windows, this must be set to the CLI variant of zoddy via set_askpass_program(),
 /// because SSH_ASKPASS must point to a directly executable binary. The CLI binary
-/// handles the ZODDY_ASKPASS_SOCKET env var to communicate with Zed over a Unix socket
+/// handles the ZODDY_ASKPASS_SOCKET env var to communicate with Zoddy over a Unix socket
 /// without needing a wrapper script.
 static ASKPASS_PROGRAM: OnceLock<std::path::PathBuf> = OnceLock::new();
 
@@ -276,7 +276,7 @@ impl PasswordProxy {
         let temp_dir = tempfile::Builder::new().prefix("zed-askpass").tempdir()?;
         let askpass_socket = temp_dir.path().join("askpass.sock");
         let current_exec =
-            std::env::current_exe().context("Failed to determine current zed executable path.")?;
+            std::env::current_exe().context("Failed to determine current zoddy executable path.")?;
 
         let askpass_program = ASKPASS_PROGRAM.get_or_init(|| current_exec);
 
@@ -411,7 +411,7 @@ impl PasswordProxy {
     }
 }
 
-/// Runs Zed in netcat mode for use in askpass.
+/// Runs Zoddy in netcat mode for use in askpass.
 pub fn main(socket: &str) {
     use std::io::{self, Read};
     use std::process::exit;
@@ -425,7 +425,7 @@ pub fn main(socket: &str) {
     connect_and_write_prompt(socket, buffer)
 }
 
-/// Runs Zed in askpass mode using prompts passed as arguments.
+/// Runs Zoddy in askpass mode using prompts passed as arguments.
 pub fn main_from_args(socket: &str, args: impl IntoIterator<Item = String>) {
     let prompt = args.into_iter().collect::<Vec<_>>().join("\0");
     connect_and_write_prompt(socket, prompt.into_bytes())
@@ -537,7 +537,7 @@ fn generate_gpg_wrapper_script(
     // The wrapper only intervenes when git asks gpg to *sign* (e.g. `gpg -bsau
     // <key>`); other invocations like `--verify` run unchanged. Signing runs in
     // three stages, most silent first, so every pinentry configuration works
-    // without Zed getting in the way:
+    // without Zoddy getting in the way:
     //   1. `--pinentry-mode error`: succeeds only via gpg-agent's passphrase
     //      cache or an unprotected key; guaranteed to never prompt anywhere.
     //   2. Default pinentry mode: lets the configured pinentry run. GUI
@@ -599,7 +599,7 @@ if {gpg_program} "$@" < "$payload" > "$signature" 2> "$status"; then
     exit 0
 fi
 
-# Stage 3: gpg cannot obtain the passphrase on its own. Ask Zed for it, then
+# Stage 3: gpg cannot obtain the passphrase on its own. Ask Zoddy for it, then
 # hand it to gpg on fd 3 using loopback mode so no pinentry/terminal is
 # required.
 passphrase=$(printf '%s\0' {prompt} | {askpass_program} --askpass={askpass_socket} 2>/dev/null)

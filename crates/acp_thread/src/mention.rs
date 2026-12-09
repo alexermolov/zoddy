@@ -39,7 +39,7 @@ pub enum MentionUri {
     },
     /// Deprecated: kept so threads from before rules became skills still
     /// deserialize. `id` (an opaque `prompt_store::PromptId`) is preserved
-    /// verbatim so re-saved threads stay loadable by older Zed versions.
+    /// verbatim so re-saved threads stay loadable by older Zoddy versions.
     Rule {
         #[serde(default = "default_deprecated_rule_id")]
         id: serde_json::Value,
@@ -275,7 +275,7 @@ impl MentionUri {
                         skill_file_path: skill_file_path.context("missing skill file path")?,
                     })
                 } else {
-                    bail!("invalid zed url: {:?}", input);
+                    bail!("invalid zoddy url: {:?}", input);
                 }
             }
             "http" | "https" => Ok(MentionUri::Fetch { url }),
@@ -1372,7 +1372,7 @@ mod tests {
 
     #[test]
     fn test_legacy_rule_mention_preserves_id() {
-        // The `id` older Zed versions require must survive a load + save.
+        // The `id` older Zoddy versions require must survive a load + save.
         let json = r#"{"Rule":{"id":{"User":{"uuid":"d8694ff2-90d5-4b6f-be33-33c1763acd52"}},"name":"Some rule"}}"#;
         let parsed: MentionUri = serde_json::from_str(json).unwrap();
         match &parsed {

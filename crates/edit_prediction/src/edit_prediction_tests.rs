@@ -3138,7 +3138,7 @@ async fn test_free_plan_edit_predictions_ended_for_zed_provider(cx: &mut TestApp
     assert!(off_for_plan(cx));
     assert!(!notice_shown(cx));
 
-    // Explicitly choosing Zed keeps it on, so the status bar can explain why it isn't working.
+    // Explicitly choosing Zoddy keeps it on, so the status bar can explain why it isn't working.
     set_provider(Some(EditPredictionProvider::Zed), cx);
     assert!(excluded_from_plan(cx));
     assert!(!off_for_plan(cx));

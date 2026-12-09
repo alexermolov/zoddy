@@ -2,7 +2,7 @@
 
 These are `pkgs.testers.nixosTest` checks exported by the root flake on Linux.
 They require Nix with flakes and a Linux builder with usable `/dev/kvm`
-(including access for the Nix build user). No Zed UI is involved.
+(including access for the Nix build user). No Zoddy UI is involved.
 
 The existing entrypoint discovers all `sandbox-*` checks:
 

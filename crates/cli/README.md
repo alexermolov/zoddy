@@ -2,7 +2,7 @@
 
 ## Testing
 
-You can test your changes to the `cli` crate by first building the main zed binary:
+You can test your changes to the `cli` crate by first building the main zoddy binary:
 
 ```
 cargo build -p zoddy

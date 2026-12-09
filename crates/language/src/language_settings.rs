@@ -258,13 +258,13 @@ pub struct LanguageTaskSettings {
     /// Extra task variables to set for a particular language.
     pub variables: HashMap<String, String>,
     pub enabled: bool,
-    /// Use LSP tasks over Zed language extension ones.
+    /// Use LSP tasks over Zoddy language extension ones.
     /// If no LSP tasks are returned due to error/timeout or regular execution,
-    /// Zed language extension tasks will be used instead.
+    /// Zoddy language extension tasks will be used instead.
     ///
-    /// Other Zed tasks will still be shown:
-    /// * Zed task from either of the task config file
-    /// * Zed task from history (e.g. one-off task was spawned before)
+    /// Other Zoddy tasks will still be shown:
+    /// * Zoddy task from either of the task config file
+    /// * Zoddy task from history (e.g. one-off task was spawned before)
     pub prefer_lsp: bool,
 }
 
@@ -580,7 +580,7 @@ impl EditPredictionSettings {
 
     /// Returns the configured debounce delay for the active prediction delegate.
     ///
-    /// The Zed edit-prediction delegate handles multiple settings providers
+    /// The Zoddy edit-prediction delegate handles multiple settings providers
     /// (Zed, Mercury, Ollama, OpenAI-compatible), so it is identified by name
     /// and then uses the currently configured provider to resolve the delay.
     pub fn debounce_for_delegate(&self, delegate_name: &str) -> Duration {
@@ -811,7 +811,7 @@ fn merge_with_editorconfig(settings: &mut LanguageSettings, cfg: &EditorconfigPr
         .merge_from_option(preferred_line_length.as_ref());
     settings.tab_size.merge_from_option(tab_size.as_ref());
     settings.hard_tabs.merge_from_option(hard_tabs.as_ref());
-    // Avoid re-enabling destructive whitespace trimming when Zed settings have
+    // Avoid re-enabling destructive whitespace trimming when Zoddy settings have
     // disabled it, e.g. for Markdown hard breaks.
     if !matches!(remove_trailing_whitespace_on_save, Some(true))
         || settings.remove_trailing_whitespace_on_save

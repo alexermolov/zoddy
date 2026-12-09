@@ -31,7 +31,7 @@ pub struct SharedState {
 }
 
 impl SharedState {
-    /// Assert that both Zed and NeoVim have the same content and mode.
+    /// Assert that both Zoddy and NeoVim have the same content and mode.
     #[track_caller]
     pub fn assert_matches(&self) {
         if self.neovim != self.editor || self.neovim_mode != self.editor_mode {
@@ -43,7 +43,7 @@ impl SharedState {
                     {}
                     # neovim ({}):
                     {}
-                    # zed ({}):
+                    # zoddy ({}):
                     {}"},
                 self.initial,
                 self.recent_keystrokes,
@@ -80,7 +80,7 @@ impl SharedState {
                 {}
                 # neovim ({}):
                 {}
-                # zed ({}):
+                # zoddy ({}):
                 {}"},
             message,
             self.initial,
@@ -122,7 +122,7 @@ impl SharedClipboard {
                 {}
                 # currently expected: {:?}
                 # neovim register \"{}: {:?}
-                # zed register \"{}: {:?}"},
+                # zoddy register \"{}: {:?}"},
             message,
             self.state.initial,
             self.state.recent_keystrokes,

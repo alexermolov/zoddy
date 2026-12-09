@@ -431,7 +431,7 @@ impl AutoUpdater {
         // On windows, executable files cannot be overwritten while they are
         // running, so we must wait to overwrite the application until quitting
         // or restarting. When quitting the app, we spawn the auto update helper
-        // to finish the auto update process after Zed exits. When restarting
+        // to finish the auto update process after Zoddy exits. When restarting
         // the app after an update, we use `set_restart_path` to run the auto
         // update helper instead of the app, so that it can overwrite the app
         // and then spawn the new binary.
@@ -589,7 +589,7 @@ impl AutoUpdater {
         true
     }
 
-    // If you are packaging Zed and need to override the place it downloads SSH remotes from,
+    // If you are packaging Zoddy and need to override the place it downloads SSH remotes from,
     // you can override this function. You should also update get_remote_server_release_url to return
     // Ok(None).
     pub async fn download_remote_server_release(
@@ -1168,7 +1168,7 @@ async fn install_release_linux(
 
     anyhow::ensure!(
         output.status.success(),
-        "failed to copy Zed update from {:?} to {:?}: {:?}",
+        "failed to copy Zoddy update from {:?} to {:?}: {:?}",
         from,
         to,
         String::from_utf8_lossy(&output.stderr)
@@ -1233,7 +1233,7 @@ async fn install_release_macos(
     Ok(None)
 }
 
-/// Removes stale installer dirs from the system temp dir. Older Zed versions
+/// Removes stale installer dirs from the system temp dir. Older Zoddy versions
 /// leaked one per update by deleting the dir while the downloaded disk image
 /// was still mounted inside it, which made the deletion fail silently.
 #[cfg(any(rust_analyzer, all(not(target_os = "windows"), not(test))))]
@@ -1257,7 +1257,7 @@ async fn cleanup_stale_installer_dirs() {
             continue;
         }
         // Leave recent dirs alone, as they may belong to an update currently
-        // in progress in another Zed instance.
+        // in progress in another Zoddy instance.
         let is_stale = entry.metadata().await.ok().is_some_and(|metadata| {
             metadata.is_dir()
                 && metadata.modified().ok().is_some_and(|modified| {

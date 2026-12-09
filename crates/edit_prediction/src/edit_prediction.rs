@@ -3526,8 +3526,8 @@ pub fn zed_edit_predictions_excluded_from_plan(user_store: &UserStore, cx: &App)
 }
 
 /// Returns whether Zed's edit predictions should be treated as turned off: the user's plan
-/// doesn't include them and Zed is only their provider by default. Users who explicitly chose
-/// Zed keep the status bar button, which explains why predictions aren't available.
+/// doesn't include them and Zoddy is only their provider by default. Users who explicitly chose
+/// Zoddy keep the status bar button, which explains why predictions aren't available.
 pub fn zed_edit_predictions_off_for_plan(user_store: &UserStore, cx: &App) -> bool {
     let provider_explicitly_chosen = cx
         .global::<SettingsStore>()

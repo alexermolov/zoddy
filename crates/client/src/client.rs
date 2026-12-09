@@ -59,7 +59,8 @@ pub use user::*;
 
 static ZODDY_SERVER_URL: LazyLock<Option<String>> =
     LazyLock::new(|| std::env::var("ZODDY_SERVER_URL").ok());
-static ZODDY_RPC_URL: LazyLock<Option<String>> = LazyLock::new(|| std::env::var("ZODDY_RPC_URL").ok());
+static ZODDY_RPC_URL: LazyLock<Option<String>> =
+    LazyLock::new(|| std::env::var("ZODDY_RPC_URL").ok());
 
 pub static IMPERSONATE_LOGIN: LazyLock<Option<String>> = LazyLock::new(|| {
     std::env::var("ZODDY_IMPERSONATE")
@@ -67,7 +68,8 @@ pub static IMPERSONATE_LOGIN: LazyLock<Option<String>> = LazyLock::new(|| {
         .filter(|s| !s.is_empty())
 });
 
-pub static USE_WEB_LOGIN: LazyLock<bool> = LazyLock::new(|| std::env::var("ZODDY_WEB_LOGIN").is_ok());
+pub static USE_WEB_LOGIN: LazyLock<bool> =
+    LazyLock::new(|| std::env::var("ZODDY_WEB_LOGIN").is_ok());
 
 pub static ADMIN_API_TOKEN: LazyLock<Option<String>> = LazyLock::new(|| {
     std::env::var("ZODDY_ADMIN_API_TOKEN")
@@ -87,7 +89,7 @@ actions!(
     [
         /// Signs in to Zoddy account.
         SignIn,
-        /// Signs out of Zed account.
+        /// Signs out of Zoddy account.
         SignOut,
         /// Reconnects to the collaboration server.
         Reconnect
@@ -100,7 +102,7 @@ pub struct ClientSettings {
     /// Overrides the key used to store credentials in the system keychain.
     /// Defaults to `server_url` when unset.
     ///
-    /// Useful when running multiple Zed instances side by side without them
+    /// Useful when running multiple Zoddy instances side by side without them
     /// overwriting each other's keychain entries.
     ///
     /// Note: changing this after signing in will require signing in again, as
@@ -1003,7 +1005,7 @@ impl Client {
 
     /// Performs a sign-in and also (optionally) connects to Collab.
     ///
-    /// Only Zed staff automatically connect to Collab.
+    /// Only Zoddy staff automatically connect to Collab.
     pub async fn sign_in_with_optional_connect(
         self: &Arc<Self>,
         try_provider: bool,
@@ -1312,10 +1314,9 @@ impl Client {
 
             let mut rpc_url = rpc_url.await?;
             if !rpc_url.host_str().is_some_and(is_local_host) {
-                return Err(anyhow!(
-                    "remote RPC connections are disabled in local-only mode"
-                )
-                .into());
+                return Err(
+                    anyhow!("remote RPC connections are disabled in local-only mode").into(),
+                );
             }
             let url_scheme = match rpc_url.scheme() {
                 "https" => Https,
@@ -1409,7 +1410,7 @@ impl Client {
                 .clone()
                 .spawn(async move {
                     // Generate a pair of asymmetric encryption keys. The public key will be used by the
-                    // zed server to encrypt the user's access token, so that it can'be intercepted by
+                    // zoddy server to encrypt the user's access token, so that it can'be intercepted by
                     // any other app running on the user's device.
                     let (public_key, private_key) =
                         rpc::auth::keypair().context("failed to generate keypair for auth")?;
@@ -1443,8 +1444,8 @@ impl Client {
                         native_app_public_key: String,
                     }
 
-                    // Open the Zed sign-in page in the user's browser, with query parameters that indicate
-                    // that the user is signing in from a Zed app running on the same device.
+                    // Open the Zoddy sign-in page in the user's browser, with query parameters that indicate
+                    // that the user is signing in from a Zoddy app running on the same device.
                     let url = http.build_url(&format!(
                         "/native_app_signin?{}",
                         serde_urlencoded::to_string(&NativeAppSignInQueryParams {
@@ -1571,16 +1572,14 @@ impl Client {
         organization_id: OrganizationId,
     ) -> Result<String, ClientApiError> {
         let cloud_client = self.cloud_client();
-        let result = llm_token
-            .cached(&cloud_client, organization_id)
-            .await;
+        let result = llm_token.cached(&cloud_client, organization_id).await;
         if let Err(ClientApiError::Unauthorized) = result {
             self.request_sign_out();
         }
         result
     }
 
-    /// Sends an authenticated request to the Zed LLM service, retrying once
+    /// Sends an authenticated request to the Zoddy LLM service, retrying once
     /// with a refreshed token if the server signals that the cached LLM
     /// token is expired or otherwise rejected. Returns the raw response so
     /// callers can inspect headers and stream the body.
@@ -1611,9 +1610,7 @@ impl Client {
         organization_id: OrganizationId,
     ) -> Result<String, ClientApiError> {
         let cloud_client = self.cloud_client();
-        let result = llm_token
-            .refresh(&cloud_client, organization_id)
-            .await;
+        let result = llm_token.refresh(&cloud_client, organization_id).await;
         if let Err(ClientApiError::Unauthorized) = result {
             self.request_sign_out();
         }
@@ -1811,7 +1808,6 @@ impl Client {
             }
         });
     }
-
 }
 
 impl ProtoClient for Client {
@@ -1883,7 +1879,7 @@ impl ProtoClient for Client {
 /// prefix for the zoddy:// url scheme
 pub const ZODDY_URL_SCHEME: &str = "zoddy";
 
-/// A parsed Zed link that can be handled internally by the application.
+/// A parsed Zoddy link that can be handled internally by the application.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum ZedLink {
     /// Join a channel: `zed.dev/channel/channel-name-123` or `zoddy://channel/channel-name-123`
@@ -1895,9 +1891,9 @@ pub enum ZedLink {
     },
 }
 
-/// Parses the given link into a Zed link.
+/// Parses the given link into a Zoddy link.
 ///
-/// Returns a [`Some`] containing the parsed link if the link is a recognized Zed link
+/// Returns a [`Some`] containing the parsed link if the link is a recognized Zoddy link
 /// that should be handled internally by the application.
 /// Returns [`None`] for links that should be opened in the browser.
 pub fn parse_zed_link(link: &str, cx: &App) -> Option<ZedLink> {

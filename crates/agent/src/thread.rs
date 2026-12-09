@@ -849,7 +849,7 @@ pub struct SiblingThreadRequest {
     pub title: SharedString,
     /// The initial prompt to send to the new thread.
     pub prompt: String,
-    /// Optional agent ID to use. Defaults to the native Zed agent.
+    /// Optional agent ID to use. Defaults to the native Zoddy agent.
     pub agent_id: Option<String>,
     /// Optional model override, as `provider/model-id`.
     /// Defaults to the user's configured default model for the agent.
@@ -903,7 +903,7 @@ pub struct AvailableAgent {
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct AvailableModel {
     /// Identifier to pass as the `model` field when creating a thread.
-    /// For `spawn_agent`, use a model from the native Zed agent entry.
+    /// For `spawn_agent`, use a model from the native Zoddy agent entry.
     pub id: String,
     /// Human-readable name.
     pub name: SharedString,
@@ -9703,7 +9703,7 @@ mod tests {
     #[test]
     fn test_retry_strategy_does_not_retry_status_less_provider_rejection() {
         // A rejection like OpenAI's `cyber_policy` content-policy error has
-        // no HTTP status of its own (it arrives as a Zed cloud upstream
+        // no HTTP status of its own (it arrives as a Zoddy cloud upstream
         // error code); retrying sends the identical request and gets the
         // identical rejection, so it must not retry.
         let error = LanguageModelCompletionError::from_provider_response(

@@ -49,7 +49,7 @@ use windows::Win32::System::Threading::{
 use windows::Win32::System::WindowsProgramming::{DRIVE_FIXED, PROC_THREAD_ATTRIBUTE_INPUT};
 use windows_core::{BOOL, HRESULT, PCSTR, PCWSTR, PWSTR};
 
-/// Argv flag that makes the Zed CLI act as the PSEC launcher.
+/// Argv flag that makes the Zoddy CLI act as the PSEC launcher.
 pub(crate) const LAUNCHER_FLAG: &str = "--windows-sandbox-launcher";
 
 /// Vtable offset of the spec's `fs_read_write` field, which the launcher also
@@ -272,7 +272,7 @@ pub(crate) fn wrap_invocation(
 /// The launcher an embedding application named with [`set_launcher_path`].
 static LAUNCHER_PATH: OnceLock<PathBuf> = OnceLock::new();
 
-/// Use `path` as the launcher instead of the Zed CLI, for an application that
+/// Use `path` as the launcher instead of the Zoddy CLI, for an application that
 /// embeds this crate and ships its own console program. That program must call
 /// [`run_launcher_if_invoked`] first thing in `main`. Only the first call has
 /// any effect.
@@ -288,7 +288,7 @@ fn launcher_path() -> Result<PathBuf> {
     // in the CLI executable.
     let launcher = util::get_zed_cli_path()
         .context("in a development build, run `cargo build -p cli`")
-        .context("could not find the Zed CLI, which starts sandboxed commands")?;
+        .context("could not find the Zoddy CLI, which starts sandboxed commands")?;
     Ok(dunce::simplified(&launcher).to_path_buf())
 }
 
@@ -436,7 +436,7 @@ fn run_launcher(command_line: &str, current_directory: Option<&Path>) -> Result<
 
     let mut process_information = PROCESS_INFORMATION::default();
     // A PSEC launch builds a fresh environment unless it's given one, which would
-    // drop everything Zed set for the command, such as the proxy variables. PSEC
+    // drop everything Zoddy set for the command, such as the proxy variables. PSEC
     // still replaces `TEMP`, `TMP` and `LOCALAPPDATA` with the sandbox's own.
     let environment_block = unsafe { GetEnvironmentStringsW() };
     let current_directory = current_directory.map(|directory| {

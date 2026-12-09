@@ -697,7 +697,7 @@ impl fmt::Display for SandboxError {
             }
             SandboxError::BwrapSetuidRejected => write!(
                 formatter,
-                "the only available `bwrap` is setuid-root, which Zed refuses to run"
+                "the only available `bwrap` is setuid-root, which Zoddy refuses to run"
             ),
             SandboxError::SandboxProbeFailed => {
                 write!(
@@ -1368,7 +1368,7 @@ impl Drop for Sandbox {
     }
 }
 
-/// Handle a possible re-exec of Zed as the Linux in-sandbox launcher (bind
+/// Handle a possible re-exec of Zoddy as the Linux in-sandbox launcher (bind
 /// validator + restricted-network bridge), which bwrap runs before the real
 /// command. Does not return if it matches.
 ///
@@ -1381,7 +1381,7 @@ pub fn run_sandbox_launcher_if_invoked() {
     }
 }
 
-/// Handle a possible invocation of the Zed CLI as the Windows launcher, which
+/// Handle a possible invocation of the Zoddy CLI as the Windows launcher, which
 /// starts the command in a Process Security Environment. Does not return if it
 /// matches.
 #[cfg(target_os = "windows")]

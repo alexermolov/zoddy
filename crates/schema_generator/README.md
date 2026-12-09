@@ -1,6 +1,6 @@
-# Zed Schema Generator
+# Zoddy Schema Generator
 
-Prints various Zed schemas to stdout.
+Prints various Zoddy schemas to stdout.
 
 ## Usage
 

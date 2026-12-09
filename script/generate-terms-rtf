@@ -7,7 +7,7 @@ then
     brew install pandoc   # Install pandoc using Homebrew
 fi
 
-# The installers show the General Terms followed by the Zed Product Terms as one
+# The installers show the General Terms followed by the Zoddy Product Terms as one
 # document. Each file's front-matter title becomes a top-level heading, since
 # pandoc keeps only one document title when it reads several files.
 for document in ./legal/terms.md ./legal/zed-product-terms.md; do

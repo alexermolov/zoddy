@@ -10139,7 +10139,7 @@ fn notify_if_database_failed(window: WindowHandle<MultiWorkspace>, cx: &mut Asyn
 impl WorkspaceError for db::FileDbFailure {
     fn primary_message(&self) -> SharedString {
         match self {
-            Self::NewerVersion => "A newer version of Zed changed the database.",
+            Self::NewerVersion => "A newer version of Zoddy changed the database.",
             Self::Other => "Failed to load the database file.",
         }
         .into()
@@ -10148,7 +10148,7 @@ impl WorkspaceError for db::FileDbFailure {
     fn secondary_message(&self) -> Option<SharedString> {
         match self {
             Self::NewerVersion => {
-                Some("Update Zed to restore your workspace; until then, nothing is saved.".into())
+                Some("Update Zoddy to restore your workspace; until then, nothing is saved.".into())
             }
             Self::Other => None,
         }
@@ -11178,9 +11178,9 @@ pub struct OpenChannelNotesById {
 actions!(
     zed,
     [
-        /// Opens the Zed log file.
+        /// Opens the Zoddy log file.
         OpenLog,
-        /// Reveals the Zed log file in the system file manager.
+        /// Reveals the Zoddy log file in the system file manager.
         RevealLogInFileManager
     ]
 );

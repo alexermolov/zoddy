@@ -102,7 +102,7 @@ interface dap {
 
     record start-debugging-request-arguments {
         /// JSON-encoded configuration for a given debug adapter. It is specific to each debug adapter.
-        /// `configuration` will have it's Zed variable references substituted prior to being passed to the debug adapter.
+        /// `configuration` will have it's Zoddy variable references substituted prior to being passed to the debug adapter.
         configuration: string,
         request: start-debugging-request-arguments-request,
     }
@@ -116,7 +116,7 @@ interface dap {
         arguments: list<string>,
         envs: env-vars,
         cwd: option<string>,
-        /// Zed will use TCP transport if `connection` is specified.
+        /// Zoddy will use TCP transport if `connection` is specified.
         connection: option<tcp-arguments>,
         request-args: start-debugging-request-arguments
     }

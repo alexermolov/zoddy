@@ -487,7 +487,7 @@ mod octo_client {
             let installation_id = installations
                 .into_iter()
                 .find(|installation| installation.account.login == org)
-                .context("Could not find Zed repository in installations")?
+                .context("Could not find Zoddy repository in installations")?
                 .id;
 
             let client = octocrab.installation(installation_id)?;

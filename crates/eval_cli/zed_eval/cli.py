@@ -230,7 +230,7 @@ def add_build_source_options(parser: argparse.ArgumentParser) -> None:
     )
     parser.add_argument(
         "--zoddy-version",
-        help="Git ref/tag/SHA of Zed to build as a clean source snapshot",
+        help="Git ref/tag/SHA of Zoddy to build as a clean source snapshot",
     )
 
 

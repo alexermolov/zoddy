@@ -13,7 +13,7 @@
 //! - run a bridge process inside the sandbox that:
 //!   - listens on `localhost:<port>` and forwards reads/writes to the socket
 //!   - then, runs the untrusted command
-//! - on the zed side, we listen to the socket and forward reads/writes to the
+//! - on the zoddy side, we listen to the socket and forward reads/writes to the
 //!   internal HTTP proxy
 //!
 //! If networking is fully blocked or fully allowed, we don't bother with the
@@ -97,7 +97,7 @@ impl LauncherStatus {
         match self {
             LauncherStatus::BwrapNotFound => "no usable `bwrap` binary was found on PATH",
             LauncherStatus::SetuidRejected => {
-                "the only available `bwrap` is setuid-root, which Zed refuses to run"
+                "the only available `bwrap` is setuid-root, which Zoddy refuses to run"
             }
             LauncherStatus::SandboxProbeFailed => {
                 "`bwrap` is present but failed to create a sandbox (unprivileged user \
@@ -565,7 +565,7 @@ pub struct ValidationSocket<'a> {
 
 /// Build the final command line that runs `program` inside Bubblewrap.
 ///
-/// `bridge_program` should be the current Zed executable; it is re-exec'd inside
+/// `bridge_program` should be the current Zoddy executable; it is re-exec'd inside
 /// the sandbox as the launcher whenever bind validation and/or the
 /// restricted-network bridge are needed, running before the real command.
 ///

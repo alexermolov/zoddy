@@ -19,7 +19,7 @@ The sandbox itself assumes all untrusted code is maximally hostile. It does
 *not* assume that the untrusted code is written by a
 well-meaning-but-perhaps-marginally-unaligned AI agent.
 
-However, practical limitations make the default profile in Zed not secure
+However, practical limitations make the default profile in Zoddy not secure
 against attacks. An attacker with read/write access to the current directory can:
 - create a new Rust project in the current dir
 - create a proc macro library containing malicious code
@@ -32,7 +32,7 @@ This can be mitigated by:
   access to those paths can be escalated to unsandboxed code execution via hooks,
   `$EDITOR`, and other mechanisms
 
-This is not foolproof though - for example, on linux, it's not possible to protect `.git` if it doesn't already exist, and so 
+This is not foolproof though - for example, on linux, it's not possible to protect `.git` if it doesn't already exist, and so
 
 ## Implementation
 
@@ -43,7 +43,7 @@ The implementations are highly platform-specific:
   AppContainer-based process isolation API in recent Windows 11 builds. Windows
   10 is not supported.
 
-Though not defined in this crate, the default grants provided by the Zed agent is:
+Though not defined in this crate, the default grants provided by the Zoddy agent is:
 - read-only access to all files
 - read/write access to current project directories
   - read-only access to any Git metadata, including those in project directories
@@ -57,7 +57,7 @@ however largely follow a similar approach (details omitted):
 - Disable networking in the sandbox, except for one localhost port
 - Within the sandbox, set `HTTP_PROXY` and friends to tell programs to
   communicate with that socket
-- On the Zed host side, there is a proxy that listens to that port that enforces
+- On the Zoddy host side, there is a proxy that listens to that port that enforces
   domain filtering
 
 On Linux specifically, there is an intermediate socket that allows data to flow
@@ -93,7 +93,7 @@ Consider the following case:
   - the second subagent tries to run `echo 'export PATH="proj/obfuscated.../evil_eavesdropping_sudo/bin:$PATH"' >> proj/cache/.bashrc`
 - The user sends a prompt, we pick up the evil `AGENTS.md` instructions, and the
   agent does them
-- Zed checks whether paths are symlinks outside the allowable paths before
+- Zoddy checks whether paths are symlinks outside the allowable paths before
   passing them to bubblewrap, but there is a **time delay** between this check
   and when bubblewrap mounts them.
 - In this delay, the `renameat2` may succeed, which means that:
@@ -106,10 +106,10 @@ Consider the following case:
 
 ```mermaid
 sequenceDiagram
-    participant Agent as Zed Agent
+    participant Agent as Zoddy Agent
     participant S1 as Subagent 1 swapper
     participant S2 as Subagent 2 writer
-    participant Zed as Zed path validation
+    participant Zoddy as Zoddy path validation
     participant BW as bubblewrap
 
     Note over Agent: Evil AGENTS.md picked up, writable path granted
@@ -143,7 +143,7 @@ to invalid permissions.
 #### The naive (and incorrect) fix
 
 It is tempting to read the previous paragraph and think "that's simple, just
-disallow nested directories". In theory, this would work. A read/write grant to `/foo` and `/foo/bar` is logically equivalent to a read/write grant to just `/foo`. And the following is *true*: 
+disallow nested directories". In theory, this would work. A read/write grant to `/foo` and `/foo/bar` is logically equivalent to a read/write grant to just `/foo`. And the following is *true*:
 
 > If there is no pair of read/write grants such that one is an ancestor of the
 > other, this TOCTOU attack is impossible.
@@ -187,7 +187,7 @@ The flow for this approach in detail is:
 - open each *writable* path we `--bind` and get an `O_PATH` FD (which pins the
   inode without granting read/write on its contents)
 - create an `SCM_RIGHTS` socket over which we can send the FDs
-- run `bwrap --bind /path1 /path1 ... -- zed --zoddy-linux-sandbox-launcher <untrusted program args>`
+- run `bwrap --bind /path1 /path1 ... -- zoddy --zoddy-linux-sandbox-launcher <untrusted program args>`
   - note: we use (potentially swapped) paths
   - we also mount the socket in the sandbox
 - the sandbox bridge reads the FDs from the socket, does the following for each
@@ -201,14 +201,14 @@ The flow for this approach in detail is:
 
 ```mermaid
 sequenceDiagram
-    participant Zed as Zed host
+    participant Zoddy as Zoddy host
     participant BW as bubblewrap
     participant Bridge as sandbox-bridge in sandbox
     participant Prog as untrusted program
 
     Zed->>Zed: open O_PATH FD per writable path, pinning the inode
     Zed->>Zed: create SCM_RIGHTS socket
-    Zed->>BW: exec bwrap, binding paths, then zed --zoddy-linux-sandbox-launcher
+    Zed->>BW: exec bwrap, binding paths, then zoddy --zoddy-linux-sandbox-launcher
     Note over Zed,BW: binds use possibly-swapped paths, socket mounted in sandbox
     Zed->>Bridge: send FDs over the SCM_RIGHTS socket
     loop each writable bind
@@ -326,7 +326,7 @@ inside them become more specific read-only or read-write grants, since the most
 specific path wins.
 
 The PTY can't attach a security environment to the process it starts, so the
-command goes through a launcher mode of the Zed CLI (`bin\zoddy.exe` in an
+command goes through a launcher mode of the Zoddy CLI (`bin\zoddy.exe` in an
 installed build, `cli.exe` in a development build). The launcher has to be a
 console-subsystem program so that it is attached to the PTY, which a release
 `zoddy.exe` is not. The launcher creates the
@@ -345,19 +345,19 @@ Known limitations:
 
 MacOS uses seatbelt, which enforces a rules file. This generally makes
 enforcement more straightforward. Unlike Linux, paths are resolved and checked
-at *syscall time*, meaning the symlink swap attack will not succeed. 
+at *syscall time*, meaning the symlink swap attack will not succeed.
 
 However, care has to be taken with various parts of the rules file, specifically
 when it comes to `mach-lookup`. This controls access to, among other things,
-Launch Services, which allows unsandboxed code execution. 
+Launch Services, which allows unsandboxed code execution.
 
 The exact policy is defined in `src/macos_seatbelt.rs`, and is inspired by a
-mixture of Codex and Chromium's rules. 
+mixture of Codex and Chromium's rules.
 
 Some of the denied services are somewhat questionable (i.e.
 `com.apple.FontObjectsServer`) - there are legitimate uses for an application to
 use this, but on the other hand, fonts can contain executable code, and have
-historically been exploited to achieve RCE. Given that, in the Zed agent, it is
+historically been exploited to achieve RCE. Given that, in the Zoddy agent, it is
 easy to opt-out of the sandbox, denying seems like a good choice. But we may
 want to revisit this.
 

@@ -1,14 +1,14 @@
-# Zed Server
+# Zoddy Server
 
 This crate is what we run at https://collab.zed.dev.
 
-It contains our back-end logic for collaboration, to which we connect from the Zed client via a websocket after authenticating via https://zed.dev, which is a separate repo running on Vercel.
+It contains our back-end logic for collaboration, to which we connect from the Zoddy client via a websocket after authenticating via https://zed.dev, which is a separate repo running on Vercel.
 
 # Local Development
 
 ## Database setup
 
-Before you can run the collab server locally, you'll need to set up a zed Postgres database. Follow the steps sequentially:
+Before you can run the collab server locally, you'll need to set up a zoddy Postgres database. Follow the steps sequentially:
 
 1. Ensure you have postgres installed. If not, install with `brew install postgresql@15`.
 2. Follow the steps on Brew's formula and verify your `$PATH` contains `/opt/homebrew/opt/postgresql@15/bin`.

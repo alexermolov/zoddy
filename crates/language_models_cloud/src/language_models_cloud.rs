@@ -72,7 +72,7 @@ pub trait CloudLlmTokenProvider: Send + Sync {
     fn has_data_retention_consent(&self, cx: &impl AppContext) -> bool;
 }
 
-/// Why an authenticated request to the Zed LLM service failed before a
+/// Why an authenticated request to the Zoddy LLM service failed before a
 /// response arrived.
 #[derive(Debug, Error)]
 pub enum LlmRequestError {
@@ -151,7 +151,7 @@ fn payment_required_error(status: StatusCode) -> LanguageModelCompletionError {
     )
 }
 
-/// Sends an authenticated request to the Zed LLM service, retrying once with
+/// Sends an authenticated request to the Zoddy LLM service, retrying once with
 /// a refreshed token if the server signals that the cached LLM token is
 /// expired or otherwise rejected. Returns the raw response so callers can
 /// inspect headers and stream the body.
@@ -497,7 +497,7 @@ impl From<ApiError> for LanguageModelCompletionError {
     }
 }
 
-/// Describes a model from the Zed cloud model list.
+/// Describes a model from the Zoddy cloud model list.
 pub fn language_model(model: &cloud_llm_client::LanguageModel) -> LanguageModel {
     use cloud_llm_client::LanguageModelProvider::*;
     let supports_explicit_compaction = supports_explicit_compaction(model);
@@ -2065,7 +2065,7 @@ mod tests {
             ),
         }
 
-        // Regular 500 error without upstream_http_error should preserve the Zed rejection
+        // Regular 500 error without upstream_http_error should preserve the Zoddy rejection
         let error_body = "Regular internal server error";
 
         let api_error = ApiError {

@@ -133,7 +133,7 @@ mod tests {
         "#;
         let parsed: VsCodeDebugTaskFile =
             serde_json_lenient::from_str(raw).expect("deserializing launch.json");
-        let zed = DebugTaskFile::try_from(parsed).expect("converting to Zoddy debug templates");
+        let zoddy = DebugTaskFile::try_from(parsed).expect("converting to Zoddy debug templates");
         pretty_assertions::assert_eq!(
             zed,
             DebugTaskFile(vec![DebugScenario {
@@ -194,7 +194,8 @@ mod tests {
             );
             let parsed: VsCodeDebugTaskFile = serde_json_lenient::from_str(&launch_json)
                 .expect("deserializing launch.json with compounds");
-            let zed = DebugTaskFile::try_from(parsed).expect("converting to Zoddy debug templates");
+            let zoddy =
+                DebugTaskFile::try_from(parsed).expect("converting to Zoddy debug templates");
             pretty_assertions::assert_eq!(zed, expected, "compounds: {compounds}");
         }
     }
@@ -250,7 +251,7 @@ mod tests {
         "#;
         let parsed: VsCodeDebugTaskFile =
             serde_json_lenient::from_str(raw).expect("deserializing launch.json");
-        let zed = DebugTaskFile::try_from(parsed).expect("converting to Zoddy debug templates");
+        let zoddy = DebugTaskFile::try_from(parsed).expect("converting to Zoddy debug templates");
 
         let expected_placeholder = format!("${{{}}}", VariableName::PickProcessId);
         pretty_assertions::assert_eq!(

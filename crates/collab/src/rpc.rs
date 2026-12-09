@@ -3431,7 +3431,7 @@ async fn join_channel_internal(
 ) -> Result<()> {
     let joined_room = {
         let mut db = session.db().await;
-        // If zed quits without leaving the room, and the user re-opens zed before the
+        // If zoddy quits without leaving the room, and the user re-opens zoddy before the
         // RECONNECT_TIMEOUT, we need to make sure that we kick the user out of the previous
         // room they were in.
         if let Some(connection) = db.stale_room_connection(session.user_id()).await? {

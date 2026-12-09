@@ -380,7 +380,7 @@ def detect_areas(anthropic_key, issue, area_labels):
 
 Decide the area from the user's stated symptom and reproduction steps. Issue bodies routinely
 contain pasted log output, crash dumps, stack traces, settings files, and template headers like
-"Attach Zed log file" or "Relevant Zed settings" — these are evidence about the symptom and
+"Attach Zoddy log file" or "Relevant Zoddy settings" — these are evidence about the symptom and
 should not push you toward labels like "logging" or "settings" unless the bug itself is about
 how that subsystem works.
 
@@ -714,7 +714,7 @@ def search_discussions(issue, detected_areas, search_queries, max_searches=6):
     """Search Discussions for a topic/request the new issue may duplicate.
 
     Discussions are not in the REST search API, so this uses GraphQL search(type: DISCUSSION).
-    Zed tracks feature requests and open-ended topics as Discussions rather than Issues, so a
+    Zoddy tracks feature requests and open-ended topics as Discussions rather than Issues, so a
     new issue that re-files an existing discussion should be closed by its author in favor of
     the discussion.
     """
@@ -852,7 +852,7 @@ Sort matches into two buckets:
   at a surface level.
 
 Examples of things that are NOT duplicates:
-- Two issues about "Copilot models not showing" — one caused by a Zed update breaking the model list,
+- Two issues about "Copilot models not showing" — one caused by a Zoddy update breaking the model list,
   the other caused by the user's plan not including those models.
 - Two issues about "Zed hangs" — one triggered by network drives, the other by large projects.
 - Two issues about "can't sign in" — one caused by a missing system package, the other by a server-side error.
@@ -1049,7 +1049,7 @@ errors, configurations, or platforms without evidence tying them together. Judge
 causal mechanism rather than requiring every surface observation to be identical; any claimed
 bridge between differing observations must itself be supported by the provided text.
 
-Some reports framed as bugs are actually requests for behavior Zed does not support. Zed
+Some reports framed as bugs are actually requests for behavior Zoddy does not support. Zed
 tracks feature requests and open-ended proposals in Discussions. For a discussion candidate,
 keep the match when the report's desired behavior is substantially the SAME request or topic.
 A shared area or superficially similar wording is insufficient.

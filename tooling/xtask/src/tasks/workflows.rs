@@ -173,7 +173,7 @@ pub(crate) fn gpui_publish_filename() -> &'static str {
 
 #[derive(PartialEq, Eq, strum::EnumIter)]
 pub enum WorkflowType {
-    /// Workflows living in the Zed repository
+    /// Workflows living in the Zoddy repository
     Zed,
     /// Workflows living in the `zed-extensions/workflows` repository that are
     /// required workflows for PRs to the extension organization
@@ -195,7 +195,7 @@ impl WorkflowType {
             preamble = Self::PREAMBLE,
             workflow_name = workflow_name,
             external_disclaimer = (*self != WorkflowType::Zed)
-                .then_some(" within the Zed repository.")
+                .then_some(" within the Zoddy repository.")
                 .unwrap_or_default(),
         )
     }

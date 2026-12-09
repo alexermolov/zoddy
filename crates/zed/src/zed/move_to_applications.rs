@@ -196,7 +196,7 @@ impl Render for InstallingZedModal {
                     .child(
                         v_flex()
                             .gap_1()
-                            .child(Label::new("Moving Zed to Applications"))
+                            .child(Label::new("Moving Zoddy to Applications"))
                             .child(
                                 Label::new("Zed will reopen when installation is complete.")
                                     .size(LabelSize::Small)

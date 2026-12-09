@@ -123,11 +123,11 @@ pub fn meta_with_tool_name(tool_name: &str) -> acp_v2::Meta {
 pub const COMMAND_CATEGORY_META_KEY: &str = "command_category";
 
 /// The source category of a slash command, used to group commands in the
-/// completion popup. Only the native Zed agent annotates its commands; commands
+/// completion popup. Only the native Zoddy agent annotates its commands; commands
 /// from external ACP agents carry no category and are grouped on their own.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum CommandCategory {
-    /// Built-in Zed agent commands (e.g. `/compact`).
+    /// Built-in Zoddy agent commands (e.g. `/compact`).
     Native,
     /// Commands sourced from MCP server prompts.
     Mcp,
@@ -1560,7 +1560,7 @@ impl ToolCall {
         self.authorization
     }
 
-    /// Whether Zed may stop this tool call with `tool_call/cancel`: the agent advertises it
+    /// Whether Zoddy may stop this tool call with `tool_call/cancel`: the agent advertises it
     /// and the tool call hasn't finished.
     pub fn can_cancel(&self) -> bool {
         self.advertises_cancel
@@ -2101,7 +2101,7 @@ impl From<acp_v1::ToolCallStatus> for ToolCallStatus {
     }
 }
 
-/// Whether Zed can render a form property. Unknown property types and multi-select items
+/// Whether Zoddy can render a form property. Unknown property types and multi-select items
 /// can't be rendered.
 pub fn is_renderable_elicitation_property(property: &acp_v2::ElicitationPropertySchema) -> bool {
     match property {
@@ -2117,8 +2117,8 @@ pub fn is_renderable_elicitation_property(property: &acp_v2::ElicitationProperty
     }
 }
 
-/// A form Zed can't render is rejected with `-32602` rather than answered with `decline` or
-/// `cancel`, which would report a choice the user never made. Optional properties Zed can't
+/// A form Zoddy can't render is rejected with `-32602` rather than answered with `decline` or
+/// `cancel`, which would report a choice the user never made. Optional properties Zoddy can't
 /// render are left out of the form instead.
 fn validate_form_schema(schema: &acp_v2::ElicitationSchema) -> Result<(), acp_v2::Error> {
     let unrenderable = |reason: String| Err(acp_v2::Error::invalid_params().data(reason));
@@ -4282,7 +4282,7 @@ impl AcpThread {
         }
     }
 
-    /// Marks an ACP subagent session, whose work its parent agent owns. Zed cannot
+    /// Marks an ACP subagent session, whose work its parent agent owns. Zoddy cannot
     /// submit prompts to it, and its foreground state is unconfirmed until the agent
     /// reports one.
     pub fn agent_owned(mut self) -> Self {
@@ -4293,7 +4293,7 @@ impl AcpThread {
     }
 
     /// Marks a subagent session whose parent runs in Zed, such as a native subagent. Unlike
-    /// `agent_owned`, Zed still submits its prompts.
+    /// `agent_owned`, Zoddy still submits its prompts.
     pub fn set_subagent_association(&mut self, association: subagents::SubagentAssociation) {
         self.subagent_association = Some(association);
     }
@@ -4594,7 +4594,7 @@ impl AcpThread {
 
     /// Restores the outcomes a subagent reported before it was saved, each with the entry
     /// count when it was reported, after its entries have been replayed. The last one is
-    /// also its current state, unless entries followed it, as when Zed quit mid-run.
+    /// also its current state, unless entries followed it, as when Zoddy quit mid-run.
     pub fn restore_subagent_outcomes(
         &mut self,
         outcomes: Vec<(usize, acp_v2::StateUpdate)>,
@@ -12685,7 +12685,7 @@ mod tests {
             thread.update_session_state(running(), cx).expect("running");
         });
 
-        // Zed did not cancel this subagent: its work stopped with an ancestor's.
+        // Zoddy did not cancel this subagent: its work stopped with an ancestor's.
         thread.update(cx, |thread, cx| {
             thread
                 .update_session_state(idle_with(acp_v2::StopReason::Cancelled), cx)
@@ -23659,7 +23659,7 @@ mod tests {
     /// the outer task observes `rx.await` returning `Err(Cancelled)` and
     /// must still clear `running_turn` so the panel transitions out of
     /// `Generating`. Without this, the agent thread is wedged in the
-    /// loading state until Zed restarts.
+    /// loading state until Zoddy restarts.
     #[gpui::test]
     async fn test_running_turn_cleared_when_send_task_dropped(cx: &mut TestAppContext) {
         init_test(cx);

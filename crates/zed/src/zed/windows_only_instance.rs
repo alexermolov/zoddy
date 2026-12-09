@@ -139,7 +139,7 @@ fn send_args_to_instance(args: &Args) -> anyhow::Result<()> {
     }
 
     let (server, server_name) =
-        IpcOneShotServer::<IpcHandshake>::new().context("Handshake before Zed spawn")?;
+        IpcOneShotServer::<IpcHandshake>::new().context("Handshake before Zoddy spawn")?;
     let url = format!("zoddy-cli://{server_name}");
 
     let request = {
@@ -177,7 +177,7 @@ fn send_args_to_instance(args: &Args) -> anyhow::Result<()> {
         .spawn({
             let exit_status = exit_status.clone();
             move || {
-                let (_, handshake) = server.accept().context("Handshake after Zed spawn")?;
+                let (_, handshake) = server.accept().context("Handshake after Zoddy spawn")?;
                 if let Some(status) =
                     forward_cli_request(request, handshake.requests, handshake.responses)?
                 {

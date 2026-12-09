@@ -30,7 +30,7 @@
           cargoExtraArgs = "-p docs_preprocessor --locked";
           dontUseCmakeConfigure = true;
           meta = {
-            description = "mdBook preprocessor and postprocessor for the Zed docs";
+            description = "mdBook preprocessor and postprocessor for the Zoddy docs";
             mainProgram = "docs-preprocessor";
           };
         }

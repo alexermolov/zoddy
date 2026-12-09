@@ -160,7 +160,7 @@ def validate(repository: Path, file_count: int, region_count: int) -> tuple[int,
 
 def main() -> int:
     parser = argparse.ArgumentParser(
-        description="Create a deterministic unresolved Git merge for Zed performance testing."
+        description="Create a deterministic unresolved Git merge for Zoddy performance testing."
     )
     parser.add_argument("destination", type=Path)
     parser.add_argument(

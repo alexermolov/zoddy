@@ -376,7 +376,7 @@ impl PaneLeaderDecorator for PaneRenderContext<'_> {
                         }
                     }
                     ParticipantLocation::UnsharedProject => Some(Label::new(format!(
-                        "{} is viewing an unshared Zed project",
+                        "{} is viewing an unshared Zoddy project",
                         leader.user.username
                     ))),
                     ParticipantLocation::External => Some(Label::new(format!(

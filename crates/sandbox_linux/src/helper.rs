@@ -1,7 +1,7 @@
 //! The helper (`zed --zoddy-sandbox-linux-helper`), which becomes the parent of
 //! the sandboxed command.
 //!
-//! Spawned by Zed with two inherited sockets: [`SETUP_FD`] carries the
+//! Spawned by Zoddy with two inherited sockets: [`SETUP_FD`] carries the
 //! [`HelperSetup`], and [`ATTACH_FD`] reaches the supervisor. It then:
 //!
 //! 1. creates user, mount, network and IPC namespaces. The mount namespace
@@ -54,7 +54,7 @@ pub(crate) fn run() -> ! {
 
 fn run_helper() -> Result<i32> {
     sys::set_parent_death_signal()?;
-    // SAFETY: Zed spawns the helper with exactly these two descriptors.
+    // SAFETY: Zoddy spawns the helper with exactly these two descriptors.
     let (setup_socket, attach_socket) = unsafe {
         (
             sys::inherited_fd(SETUP_FD).context("missing setup socket")?,
@@ -279,7 +279,7 @@ fn spawn_command(
 }
 
 /// Clear every capability set. `exec` as a non-root uid already does this;
-/// being explicit also covers a user running Zed as root.
+/// being explicit also covers a user running Zoddy as root.
 fn drop_capabilities() -> std::io::Result<()> {
     #[repr(C)]
     struct CapabilityHeader {

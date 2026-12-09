@@ -1177,7 +1177,7 @@ impl LanguageModelProvider for BedrockLanguageModelProvider {
                     .into()
             })
             .description(InlineDescription::Text(
-                "Configure authentication in settings or enter static credentials. Zed lists inference profiles in your Region. If AWS listing is unavailable, Zed keeps earlier results or offers models from models.dev. A custom endpoint uses the models.dev list and your settings.".into(),
+                "Configure authentication in settings or enter static credentials. Zoddy lists inference profiles in your Region. If AWS listing is unavailable, Zoddy keeps earlier results or offers models from models.dev. A custom endpoint uses the models.dev list and your settings.".into(),
             )),
         ))
     }
@@ -5172,7 +5172,7 @@ mod tests {
             BedrockRequestAuth::ApiKey { api_key } if api_key == "token"
         ));
 
-        // An API key configured in Zed takes precedence over the environment.
+        // An API key configured in Zoddy takes precedence over the environment.
         provider.state.update(cx, |state, _| {
             state.set_auth(Some(BedrockAuth::ApiKey {
                 api_key: "configured".into(),

@@ -1049,7 +1049,7 @@ pub struct CreateThreadOptions {
     /// Agent to use. Defaults to the panel's selected agent.
     pub agent: Option<Agent>,
     /// Model override, as `provider/model-id`. Only applied when the thread
-    /// uses the native Zed agent.
+    /// uses the native Zoddy agent.
     pub model: Option<String>,
     /// Working directories to attach to the new thread (e.g., the path of a
     /// freshly-created sibling worktree). When `None`, the thread inherits
@@ -8791,7 +8791,7 @@ mod tests {
         );
         assert!(
             uri.starts_with("zoddy:///agent/merge-conflict"),
-            "URI should use the zed merge-conflict scheme, got: {uri}"
+            "URI should use the zoddy merge-conflict scheme, got: {uri}"
         );
         assert!(uri.contains("utils.rs"), "URI should encode the file path");
     }

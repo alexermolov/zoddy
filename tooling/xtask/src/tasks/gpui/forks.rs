@@ -119,7 +119,7 @@ pub(super) fn discover(dependencies: &PackageSet<'_>) -> Result<Forks> {
             }
             [] => {}
             _ => anyhow::bail!(
-                "multiple Zed Zippy-accessible forks match {source}: {}",
+                "multiple Zoddy Zippy-accessible forks match {source}: {}",
                 candidates.join(", ")
             ),
         }

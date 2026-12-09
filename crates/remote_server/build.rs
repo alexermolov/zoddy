@@ -5,7 +5,7 @@ const ZODDY_MANIFEST: &str = include_str!("../zed/Cargo.toml");
 
 fn main() {
     let zed_cargo_toml =
-        toml_edit::ImDocument::parse(ZODDY_MANIFEST).expect("failed to parse zed Cargo.toml");
+        toml_edit::ImDocument::parse(ZODDY_MANIFEST).expect("failed to parse zoddy Cargo.toml");
     let version = zed_cargo_toml
         .get("package")
         .and_then(|package| package.get("version"))

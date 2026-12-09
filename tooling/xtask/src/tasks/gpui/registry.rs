@@ -105,7 +105,7 @@ async fn check_crates(
             ..Default::default()
         })
         .await
-        .context("failed to list crates owned by the Zed crates.io team")?
+        .context("failed to list crates owned by the Zoddy crates.io team")?
         .into_iter()
         .map(|krate| (krate.name.clone(), krate))
         .collect();
@@ -190,7 +190,7 @@ async fn resolve_target_crate_name(
     let normalized = planned_name.as_str().to_ascii_lowercase().replace('_', "-");
     ensure!(
         !normalized.starts_with("zed-"),
-        "planned crates.io name {planned_name} is already taken and already has a zed prefix"
+        "planned crates.io name {planned_name} is already taken and already has a zoddy prefix"
     );
     let prefixed = CrateName::new(format!("zed-{planned_name}"));
     if let Some(resolved) = check_crate_name(client, &prefixed).await? {

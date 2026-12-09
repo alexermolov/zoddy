@@ -986,7 +986,7 @@ impl VsCodeSettings {
             .map(|v| {
                 v.iter()
                     .map(|(k, v)| (k.clone(), v.to_string()))
-                    // zed does not support substitutions, so this can break env vars
+                    // zoddy does not support substitutions, so this can break env vars
                     .filter(|(_, v)| !v.contains('$'))
                     .collect()
             });
@@ -1131,7 +1131,7 @@ impl VsCodeSettings {
             scan_symlinks: None,
             private_files: None,
             hidden_files: None,
-            // Zed cannot represent the writable exceptions in `files.readonlyExclude`
+            // Zoddy cannot represent the writable exceptions in `files.readonlyExclude`
             read_only_files: Self::enabled_patterns(
                 self.read_value("files.readonlyInclude").filter(|_| {
                     !self
@@ -1154,7 +1154,7 @@ impl VsCodeSettings {
                 patterns
                     .iter()
                     .filter(|(pattern, enabled)| {
-                        // Zed reserves `...` for inheritance, not a literal path
+                        // Zoddy reserves `...` for inheritance, not a literal path
                         !pattern.is_empty()
                             && pattern.as_str() != SplicingVec::REST
                             && enabled.as_bool() == Some(true)
@@ -1193,7 +1193,7 @@ fn translate_vscode_window_title_format(template: &str) -> String {
             | "remoteHost" | "appName" | "branch" | "separator" => {
                 translated.push_str(&template[variable_start..=content_end]);
             }
-            // Keep VS Code alias support in the importer so native Zed settings
+            // Keep VS Code alias support in the importer so native Zoddy settings
             // only expose the documented placeholder names.
             "rootName" => translated.push_str("${projectName}"),
             "activeEditorShort" => translated.push_str("${fileName}"),
@@ -1571,7 +1571,7 @@ mod tests {
 
         assert_eq!(imported_title("{}"), None);
 
-        // VS Code variables are translated to their Zed equivalents.
+        // VS Code variables are translated to their Zoddy equivalents.
         assert_eq!(
             imported_title(
                 r#"{ "window.title": "${rootName} ${activeRepositoryBranchName} ${activeEditorMedium}" }"#,

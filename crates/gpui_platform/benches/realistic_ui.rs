@@ -5,9 +5,9 @@
 //! in a left dock, two split panes with tab bars, breadcrumbs and syntax-highlighted
 //! editors, a chat panel with wrapped prose and code blocks in a right dock, and a
 //! status bar. Docks and panes are `.cached()` views, as in Zed. Text uses the fonts
-//! Zed ships and icons are Zed's SVGs loaded by path through an asset source.
+//! Zoddy ships and icons are Zed's SVGs loaded by path through an asset source.
 //!
-//! Shape targets, from Zed frames: most divs are plain layout wrappers, roughly one
+//! Shape targets, from Zoddy frames: most divs are plain layout wrappers, roughly one
 //! in six is interactive, most primitives are glyphs, icons are monochrome sprites,
 //! vector paths are rare, and overlays are a popover with a shadow.
 //!

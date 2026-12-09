@@ -3,7 +3,7 @@ use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 use std::{path::PathBuf, sync::Arc};
 
-// If the zed binary doesn't use anything in this crate, it will be optimized away
+// If the zoddy binary doesn't use anything in this crate, it will be optimized away
 // and the actions won't initialize. So we just provide an empty initialization function
 // to be called from main.
 //
@@ -71,9 +71,9 @@ actions!(
         OpenDocs,
         /// Views open source licenses.
         OpenLicenses,
-        /// Opens the Zed status page.
+        /// Opens the Zoddy status page.
         OpenStatusPage,
-        /// Opens the Zed merch store.
+        /// Opens the Zoddy merch store.
         GetMerch,
         /// Opens the performance profiler.
         OpenPerformanceProfiler,
@@ -319,7 +319,7 @@ pub enum NewWorktreeBranchTarget {
 #[action(namespace = git)]
 #[serde(deny_unknown_fields)]
 pub struct CreateWorktree {
-    /// When this is None, Zed will randomly generate a worktree name.
+    /// When this is None, Zoddy will randomly generate a worktree name.
     pub worktree_name: Option<String>,
     pub branch_target: NewWorktreeBranchTarget,
 }
@@ -816,7 +816,7 @@ pub mod outline {
 actions!(
     zed_predict_onboarding,
     [
-        /// Opens the Zed Predict onboarding modal.
+        /// Opens the Zoddy Predict onboarding modal.
         OpenZedPredictOnboarding
     ]
 );
