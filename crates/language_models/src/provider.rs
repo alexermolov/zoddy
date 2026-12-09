@@ -5,25 +5,9 @@ use http_client::http::{HeaderName, HeaderValue};
 pub mod anthropic;
 pub mod anthropic_compatible;
 pub mod api_compatible;
-pub mod bedrock;
 pub mod cloud;
-pub mod copilot_chat;
-pub mod deepseek;
-pub mod google;
-pub mod llama_cpp;
-pub mod lmstudio;
-pub mod mistral;
-mod model_catalog_cache;
-pub mod ollama;
 pub mod open_ai;
 pub mod open_ai_compatible;
-pub mod open_router;
-pub mod openai_subscribed;
-pub mod opencode;
-
-pub mod vercel_ai_gateway;
-pub mod x_ai;
-pub mod x_ai_subscribed;
 
 const COMMON_RESERVED_HEADER_NAMES: &[&str] = &["Authorization", "Content-Type", "Accept"];
 

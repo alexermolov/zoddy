@@ -5,31 +5,16 @@ use settings::RegisterSetting;
 
 use crate::provider::{
     anthropic, anthropic::AnthropicSettings, anthropic_compatible::AnthropicCompatibleSettings,
-    bedrock, bedrock::AmazonBedrockSettings, cloud::ZedDotDevSettings, deepseek::DeepSeekSettings,
-    google::GoogleSettings, llama_cpp::LlamaCppSettings, lmstudio::LmStudioSettings, mistral,
-    mistral::MistralSettings, ollama::OllamaSettings, open_ai::OpenAiSettings,
-    open_ai_compatible::OpenAiCompatibleSettings, open_router, open_router::OpenRouterSettings,
-    opencode, opencode::OpenCodeSettings, resolve_custom_headers,
-    vercel_ai_gateway::VercelAiGatewaySettings, x_ai::XAiSettings,
+    cloud::ZedDotDevSettings, open_ai::OpenAiSettings,
+    open_ai_compatible::OpenAiCompatibleSettings, resolve_custom_headers,
 };
 
 #[derive(Debug, RegisterSetting)]
 pub struct AllLanguageModelSettings {
     pub anthropic: AnthropicSettings,
     pub anthropic_compatible: HashMap<Arc<str>, AnthropicCompatibleSettings>,
-    pub bedrock: AmazonBedrockSettings,
-    pub deepseek: DeepSeekSettings,
-    pub google: GoogleSettings,
-    pub llama_cpp: LlamaCppSettings,
-    pub lmstudio: LmStudioSettings,
-    pub mistral: MistralSettings,
-    pub ollama: OllamaSettings,
-    pub opencode: OpenCodeSettings,
-    pub open_router: OpenRouterSettings,
     pub openai: OpenAiSettings,
     pub openai_compatible: HashMap<Arc<str>, OpenAiCompatibleSettings>,
-    pub vercel_ai_gateway: VercelAiGatewaySettings,
-    pub x_ai: XAiSettings,
     pub zed_dot_dev: ZedDotDevSettings,
 }
 
@@ -82,108 +67,6 @@ impl settings::Settings for AllLanguageModelSettings {
                     )
                 })
                 .collect(),
-            bedrock: language_models
-                .bedrock
-                .map(|bedrock| AmazonBedrockSettings {
-                    available_models: bedrock.available_models.unwrap_or_default(),
-                    mantle_available_models: bedrock.mantle_available_models.unwrap_or_default(),
-                    custom_headers: custom_headers_from(
-                        "Amazon Bedrock",
-                        bedrock.custom_headers,
-                        bedrock::RESERVED_HEADER_NAMES,
-                    ),
-                    region: bedrock.region,
-                    endpoint: bedrock.endpoint_url, // todo(should be api_url)
-                    profile_name: bedrock.profile,
-                    role_arn: None, // todo(was never a setting for this...)
-                    authentication_method: bedrock.authentication_method.map(Into::into),
-                    allow_global: bedrock.allow_global,
-                    guardrail_identifier: bedrock.guardrail_identifier,
-                    guardrail_version: bedrock.guardrail_version,
-                })
-                .unwrap_or_default(),
-            deepseek: language_models
-                .deepseek
-                .map(|deepseek| DeepSeekSettings {
-                    api_url: deepseek.api_url.unwrap_or_default(),
-                    available_models: deepseek.available_models.unwrap_or_default(),
-                    custom_headers: custom_headers_from("DeepSeek", deepseek.custom_headers, &[]),
-                })
-                .unwrap_or_default(),
-            google: language_models
-                .google
-                .map(|google| GoogleSettings {
-                    api_url: google.api_url.unwrap_or_default(),
-                    available_models: google.available_models.unwrap_or_default(),
-                    custom_headers: custom_headers_from("Google AI", google.custom_headers, &[]),
-                })
-                .unwrap_or_default(),
-            llama_cpp: language_models
-                .llama_cpp
-                .map(|llama_cpp| LlamaCppSettings {
-                    api_url: llama_cpp.api_url.unwrap_or_default(),
-                    auto_discover: llama_cpp.auto_discover.unwrap_or(true),
-                    available_models: llama_cpp.available_models.unwrap_or_default(),
-                    context_window: llama_cpp.context_window,
-                    custom_headers: custom_headers_from("llama.cpp", llama_cpp.custom_headers, &[]),
-                })
-                .unwrap_or_default(),
-            lmstudio: language_models
-                .lmstudio
-                .map(|lmstudio| LmStudioSettings {
-                    api_url: lmstudio.api_url.unwrap_or_default(),
-                    available_models: lmstudio.available_models.unwrap_or_default(),
-                    custom_headers: custom_headers_from("LM Studio", lmstudio.custom_headers, &[]),
-                })
-                .unwrap_or_default(),
-            mistral: language_models
-                .mistral
-                .map(|mistral| MistralSettings {
-                    api_url: mistral.api_url.unwrap_or_default(),
-                    available_models: mistral.available_models.unwrap_or_default(),
-                    custom_headers: custom_headers_from(
-                        "Mistral",
-                        mistral.custom_headers,
-                        mistral::RESERVED_HEADER_NAMES,
-                    ),
-                })
-                .unwrap_or_default(),
-            ollama: language_models
-                .ollama
-                .map(|ollama| OllamaSettings {
-                    api_url: ollama.api_url.unwrap_or_default(),
-                    auto_discover: ollama.auto_discover.unwrap_or(true),
-                    available_models: ollama.available_models.unwrap_or_default(),
-                    context_window: ollama.context_window,
-                    custom_headers: custom_headers_from("Ollama", ollama.custom_headers, &[]),
-                })
-                .unwrap_or_default(),
-            opencode: language_models
-                .opencode
-                .map(|opencode| OpenCodeSettings {
-                    api_url: opencode.api_url.unwrap_or_default(),
-                    available_models: opencode.available_models.unwrap_or_default(),
-                    custom_headers: custom_headers_from(
-                        "OpenCode",
-                        opencode.custom_headers,
-                        opencode::RESERVED_HEADER_NAMES,
-                    ),
-                    show_zen_models: opencode.show_zen_models.unwrap_or(true),
-                    show_go_models: opencode.show_go_models.unwrap_or(true),
-                })
-                .unwrap_or_default(),
-            open_router: language_models
-                .open_router
-                .map(|open_router| OpenRouterSettings {
-                    api_url: open_router.api_url.unwrap_or_default(),
-                    available_models: open_router.available_models.unwrap_or_default(),
-                    custom_headers: custom_headers_from(
-                        "OpenRouter",
-                        open_router.custom_headers,
-                        open_router::RESERVED_HEADER_NAMES,
-                    ),
-                })
-                .unwrap_or_default(),
             openai: language_models
                 .openai
                 .map(|openai| OpenAiSettings {
@@ -210,26 +93,6 @@ impl settings::Settings for AllLanguageModelSettings {
                     )
                 })
                 .collect(),
-            vercel_ai_gateway: language_models
-                .vercel_ai_gateway
-                .map(|vercel_ai_gateway| VercelAiGatewaySettings {
-                    api_url: vercel_ai_gateway.api_url.unwrap_or_default(),
-                    available_models: vercel_ai_gateway.available_models.unwrap_or_default(),
-                    custom_headers: custom_headers_from(
-                        "Vercel AI Gateway",
-                        vercel_ai_gateway.custom_headers,
-                        &[],
-                    ),
-                })
-                .unwrap_or_default(),
-            x_ai: language_models
-                .x_ai
-                .map(|x_ai| XAiSettings {
-                    api_url: x_ai.api_url.unwrap_or_default(),
-                    available_models: x_ai.available_models.unwrap_or_default(),
-                    custom_headers: custom_headers_from("xAI", x_ai.custom_headers, &[]),
-                })
-                .unwrap_or_default(),
             zed_dot_dev: language_models
                 .zed_dot_dev
                 .map(|zed_dot_dev| ZedDotDevSettings {
