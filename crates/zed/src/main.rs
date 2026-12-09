@@ -40,7 +40,6 @@ use gpui::{
 };
 
 use gpui_tokio::Tokio;
-use http_client::LocalOnlyHttpClient;
 use language::LanguageRegistry;
 use onboarding::{FIRST_OPEN, show_onboarding_view};
 use project_panel::ProjectPanel;
@@ -518,10 +517,9 @@ fn main() {
         let http = {
             let _guard = Tokio::handle(cx).enter();
 
-            ReqwestClient::local_only(&user_agent)
-                .expect("could not start HTTP client")
+            ReqwestClient::user_agent(&user_agent).expect("could not start HTTP client")
         };
-        cx.set_http_client(Arc::new(LocalOnlyHttpClient::new(Arc::new(http))));
+        cx.set_http_client(Arc::new(http));
 
         <dyn Fs>::set_global(fs.clone(), cx);
 

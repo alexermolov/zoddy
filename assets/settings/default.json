@@ -2713,17 +2713,11 @@
   "copilot": {
     "enterprise_uri": null,
   },
-  // Different settings for specific language models.
+  // Settings for specific language models.
+  // Only the OpenAI-compatible provider is supported. Configure your own
+  // endpoint (and, optionally, its models) under `openai_compatible`.
   "language_models": {
-    "ollama": {
-      "api_url": "http://localhost:11434",
-    },
-    "llama.cpp": {
-      "api_url": "http://localhost:8080",
-    },
-    "lmstudio": {
-      "api_url": "http://localhost:1234/api/v0",
-    },
+    "openai_compatible": {},
   },
   "session": {
     // Whether or not to restore unsaved buffers on restart.

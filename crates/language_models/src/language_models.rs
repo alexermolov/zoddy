@@ -2,13 +2,10 @@ use std::sync::Arc;
 
 use ::settings::{Settings, SettingsStore};
 use client::{Client, UserStore};
-#[cfg(test)]
 use collections::HashMap;
 use credentials_provider::CredentialsProvider;
 use gpui::{App, Context, Entity};
-use language_model::LanguageModelRegistry;
-#[cfg(test)]
-use language_model::LanguageModelProviderId;
+use language_model::{LanguageModelProviderId, LanguageModelRegistry};
 
 pub mod extension;
 pub mod provider;
@@ -16,12 +13,7 @@ mod settings;
 
 pub use crate::extension::init_proxy as init_extension_proxy;
 
-use crate::provider::llama_cpp::LlamaCppLanguageModelProvider;
-use crate::provider::lmstudio::LmStudioLanguageModelProvider;
-use crate::provider::ollama::OllamaLanguageModelProvider;
-#[cfg(test)]
 use crate::provider::anthropic_compatible::AnthropicCompatibleLanguageModelProvider;
-#[cfg(test)]
 use crate::provider::open_ai_compatible::OpenAiCompatibleLanguageModelProvider;
 pub use crate::settings::*;
 
@@ -29,14 +21,40 @@ pub fn init(_user_store: Entity<UserStore>, client: Arc<Client>, cx: &mut App) {
     language_model::set_credentials_read_gate::<SettingsStore>(ai_disabled, cx);
     let credentials_provider = client.credentials_provider();
     let registry = LanguageModelRegistry::global(cx);
+
+    let mut compatible_providers = CompatibleProviders::from_settings(cx);
     registry.update(cx, |registry, cx| {
-        register_language_model_providers(
+        register_compatible_providers(
             registry,
-            client.clone(),
-            credentials_provider.clone(),
+            &CompatibleProviders::default(),
+            &compatible_providers,
+            &client,
+            &credentials_provider,
             cx,
         );
     });
+
+    let registry = registry.downgrade();
+    cx.observe_global::<SettingsStore>(move |cx| {
+        let Some(registry) = registry.upgrade() else {
+            return;
+        };
+        let new_providers = CompatibleProviders::from_settings(cx);
+        if new_providers != compatible_providers {
+            registry.update(cx, |registry, cx| {
+                register_compatible_providers(
+                    registry,
+                    &compatible_providers,
+                    &new_providers,
+                    &client,
+                    &credentials_provider,
+                    cx,
+                );
+            });
+            compatible_providers = new_providers;
+        }
+    })
+    .detach();
 }
 
 fn ai_disabled(cx: &App) -> bool {
@@ -49,18 +67,15 @@ fn ai_disabled(cx: &App) -> bool {
     })
 }
 
-#[cfg(test)]
 #[derive(Default, PartialEq, Eq)]
 struct CompatibleProviders(HashMap<Arc<str>, CompatibleProviderKind>);
 
-#[cfg(test)]
 #[derive(Copy, Clone, Debug, PartialEq, Eq)]
 enum CompatibleProviderKind {
     OpenAi,
     Anthropic,
 }
 
-#[cfg(test)]
 impl CompatibleProviders {
     fn from_settings(cx: &App) -> Self {
         let settings = AllLanguageModelSettings::get_global(cx);
@@ -87,7 +102,6 @@ impl CompatibleProviders {
     }
 }
 
-#[cfg(test)]
 fn register_compatible_providers(
     registry: &mut LanguageModelRegistry,
     old: &CompatibleProviders,
@@ -126,38 +140,6 @@ fn register_compatible_providers(
             }
         }
     }
-}
-
-fn register_language_model_providers(
-    registry: &mut LanguageModelRegistry,
-    client: Arc<Client>,
-    credentials_provider: Arc<dyn CredentialsProvider>,
-    cx: &mut Context<LanguageModelRegistry>,
-) {
-    registry.register_provider(
-        Arc::new(OllamaLanguageModelProvider::new(
-            client.http_client(),
-            credentials_provider.clone(),
-            cx,
-        )),
-        cx,
-    );
-    registry.register_provider(
-        Arc::new(LmStudioLanguageModelProvider::new(
-            client.http_client(),
-            credentials_provider.clone(),
-            cx,
-        )),
-        cx,
-    );
-    registry.register_provider(
-        Arc::new(LlamaCppLanguageModelProvider::new(
-            client.http_client(),
-            credentials_provider.clone(),
-            cx,
-        )),
-        cx,
-    );
 }
 
 #[cfg(test)]
@@ -263,32 +245,6 @@ mod tests {
             .filter(|provider| provider.id().0.as_ref() == id)
             .map(|provider| provider.icon())
             .collect()
-    }
-
-    #[gpui::test]
-    fn only_local_model_providers_are_registered(cx: &mut App) {
-        let (client, credentials_provider) = init_test(cx);
-        let registry = cx.new(|_| LanguageModelRegistry::default());
-
-        registry.update(cx, |registry, cx| {
-            register_language_model_providers(
-                registry,
-                client,
-                credentials_provider,
-                cx,
-            );
-        });
-
-        let mut provider_ids = registry.read_with(cx, |registry, _| {
-            registry
-                .providers()
-                .into_iter()
-                .map(|provider| provider.id().0.to_string())
-                .collect::<Vec<_>>()
-        });
-        provider_ids.sort();
-
-        assert_eq!(provider_ids, vec!["llama.cpp", "lmstudio", "ollama"]);
     }
 
     #[gpui::test]
