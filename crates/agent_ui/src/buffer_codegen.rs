@@ -1073,9 +1073,10 @@ impl CodegenAlternative {
         })
     }
 
-    fn handle_c    fn handle_completion(
+    fn handle_completion(
         &mut self,
-        completion_stream: Task<esult<LanguageModelCompletionStream, LanguageModelCompletionError>,
+        completion_stream: Task<
+            Result<LanguageModelCompletionStream, LanguageModelCompletionError>,
         >,
         cx: &mut Context<Self>,
     ) -> Task<()> {
