@@ -120,7 +120,6 @@ dependencies = [
  "serde_json",
  "settings",
  "task",
- "telemetry",
  "tempfile",
  "terminal",
  "text",
@@ -174,7 +173,6 @@ dependencies = [
  "rand 0.9.4",
  "serde_json",
  "settings",
- "telemetry",
  "text",
  "util",
  "watch",
@@ -309,7 +307,6 @@ dependencies = [
  "streaming_diff",
  "strsim",
  "task",
- "telemetry",
  "tempfile",
  "text",
  "theme",
@@ -544,7 +541,6 @@ dependencies = [
  "shlex 2.0.1",
  "streaming_diff",
  "task",
- "telemetry",
  "tempfile",
  "terminal",
  "terminal_view",
@@ -610,7 +606,6 @@ dependencies = [
  "gpui",
  "language_model",
  "smallvec",
- "telemetry",
  "ui",
  "zed_actions",
 ]
@@ -1455,7 +1450,6 @@ dependencies = [
  "serde_json",
  "settings",
  "smol",
- "telemetry",
  "ui",
  "util",
  "workspace",
@@ -2693,7 +2687,6 @@ dependencies = [
  "serde",
  "serde_json",
  "settings",
- "telemetry",
  "util",
  "workspace",
 ]
@@ -3137,8 +3130,6 @@ dependencies = [
  "settings",
  "sha2 0.10.9",
  "smol",
- "telemetry",
- "telemetry_events",
  "text",
  "thiserror 2.0.21",
  "time",
@@ -3341,7 +3332,6 @@ dependencies = [
  "sqlx",
  "strum 0.28.0",
  "task",
- "telemetry_events",
  "text",
  "theme",
  "theme_settings",
@@ -3388,7 +3378,6 @@ dependencies = [
  "settings",
  "smallvec",
  "smol",
- "telemetry",
  "theme",
  "theme_settings",
  "title_bar",
@@ -3459,7 +3448,6 @@ dependencies = [
  "project",
  "serde",
  "settings",
- "telemetry",
  "theme",
  "theme_settings",
  "time",
@@ -4533,7 +4521,6 @@ dependencies = [
  "smallvec",
  "smol",
  "task",
- "telemetry",
  "util",
  "zlog",
 ]
@@ -5368,8 +5355,6 @@ dependencies = [
  "serde_json",
  "settings",
  "strum 0.28.0",
- "telemetry",
- "telemetry_events",
  "text",
  "thiserror 2.0.21",
  "toml 0.9.8",
@@ -5436,7 +5421,6 @@ dependencies = [
  "sqlez",
  "sqlez_macros",
  "strum 0.28.0",
- "telemetry_events",
  "tempfile",
  "terminal_view",
  "toml 0.9.8",
@@ -5466,7 +5450,6 @@ dependencies = [
  "serde_json",
  "settings",
  "smallvec",
- "telemetry",
  "text",
  "tree-sitter",
  "util",
@@ -5526,7 +5509,6 @@ dependencies = [
  "paths",
  "project",
  "settings",
- "telemetry",
  "text",
  "theme_settings",
  "ui",
@@ -5595,7 +5577,6 @@ dependencies = [
  "snippet",
  "sum_tree",
  "task",
- "telemetry",
  "text",
  "theme",
  "theme_settings",
@@ -6193,7 +6174,6 @@ dependencies = [
  "serde_json_lenient",
  "settings",
  "task",
- "telemetry",
  "tempfile",
  "theme",
  "theme_extension",
@@ -6248,7 +6228,6 @@ dependencies = [
  "serde_json",
  "settings",
  "strum 0.28.0",
- "telemetry",
  "theme_settings",
  "ui",
  "util",
@@ -6703,7 +6682,6 @@ dependencies = [
  "serde_json",
  "slotmap",
  "smol",
- "telemetry",
  "tempfile",
  "text",
  "thiserror 2.0.21",
@@ -7217,7 +7195,6 @@ dependencies = [
  "strum 0.28.0",
  "sysinfo 0.39.6",
  "task",
- "telemetry",
  "terminal",
  "theme",
  "theme_settings",
@@ -8022,17 +7999,6 @@ dependencies = [
  "serde",
  "serde_json",
  "thiserror 1.0.69",
-]
-
-[[package]]
-name = "hang_telemetry"
-version = "0.1.0"
-dependencies = [
- "gpui",
- "log",
- "serde",
- "serde_json",
- "telemetry_events",
 ]
 
 [[package]]
@@ -9006,7 +8972,6 @@ dependencies = [
  "hdrhistogram",
  "serde_json",
  "sysinfo 0.39.6",
- "telemetry",
 ]
 
 [[package]]
@@ -9552,7 +9517,6 @@ dependencies = [
  "search",
  "serde_json",
  "settings",
- "telemetry",
  "tempfile",
  "theme",
  "theme_settings",
@@ -9946,7 +9910,6 @@ dependencies = [
  "serde_json",
  "settings",
  "sysinfo 0.39.6",
- "telemetry",
  "theme",
  "theme_settings",
  "tree-sitter",
@@ -12656,7 +12619,6 @@ dependencies = [
  "schemars 1.0.4",
  "serde",
  "settings",
- "telemetry",
  "theme",
  "theme_settings",
  "ui",
@@ -14672,7 +14634,6 @@ dependencies = [
  "settings",
  "smallvec",
  "svg_preview",
- "telemetry",
  "tempfile",
  "theme",
  "theme_settings",
@@ -15474,7 +15435,6 @@ dependencies = [
  "semver",
  "serde_json",
  "settings",
- "telemetry",
  "ui",
  "util",
  "windows-registry 0.6.1",
@@ -15637,7 +15597,6 @@ dependencies = [
  "serde_json",
  "settings_content",
  "smol",
- "telemetry",
  "tempfile",
  "thiserror 2.0.21",
  "util",
@@ -15728,7 +15687,6 @@ dependencies = [
  "smol",
  "sysinfo 0.39.6",
  "task",
- "telemetry",
  "tempfile",
  "terminal",
  "theme",
@@ -15790,7 +15748,6 @@ dependencies = [
  "shlex 2.0.1",
  "smol",
  "task",
- "telemetry",
  "terminal",
  "terminal_view",
  "theme",
@@ -17122,7 +17079,6 @@ dependencies = [
  "settings",
  "shell_command_parser",
  "strum 0.28.0",
- "telemetry",
  "theme",
  "theme_settings",
  "ui",
@@ -17287,7 +17243,6 @@ dependencies = [
  "serde",
  "serde_json",
  "settings",
- "telemetry",
  "theme",
  "theme_settings",
  "ui",
@@ -18611,24 +18566,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "telemetry"
-version = "0.1.0"
-dependencies = [
- "futures 0.3.34",
- "serde_json",
- "telemetry_events",
-]
-
-[[package]]
-name = "telemetry_events"
-version = "0.1.0"
-dependencies = [
- "semver",
- "serde",
- "serde_json",
-]
-
-[[package]]
 name = "tempfile"
 version = "3.27.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -18832,7 +18769,6 @@ dependencies = [
  "project",
  "serde_json",
  "settings",
- "telemetry",
  "theme",
  "theme_settings",
  "ui",
@@ -19083,7 +19019,6 @@ dependencies = [
  "serde",
  "settings",
  "smallvec",
- "telemetry",
  "theme",
  "theme_settings",
  "ui",
@@ -22665,7 +22600,6 @@ dependencies = [
  "sqlez",
  "strum 0.28.0",
  "task",
- "telemetry",
  "tempfile",
  "theme",
  "theme_settings",
@@ -23665,7 +23599,6 @@ dependencies = [
  "gpui",
  "gpui_platform",
  "gpui_tokio",
- "hang_telemetry",
  "http_client",
  "image",
  "image_viewer",
@@ -23740,8 +23673,6 @@ dependencies = [
  "tab_switcher",
  "tabular_data_preview",
  "tasks_ui",
- "telemetry",
- "telemetry_events",
  "tempfile",
  "terminal_view",
  "theme",

@@ -1,4 +1,4 @@
-use gpui::{IntoElement, ParentElement};
+use gpui::{Action, IntoElement, ParentElement};
 use language_model::LanguageModelRegistry;
 use ui::prelude::*;
 
