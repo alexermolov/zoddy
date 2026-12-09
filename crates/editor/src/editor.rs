@@ -190,7 +190,7 @@ use language::{
     TransactionId, TreeSitterOptions, WordsQuery,
     language_settings::{
         self, AllLanguageSettings, LanguageSettings, LspInsertMode, RewrapBehavior, SoftWrapIndent,
-        WordsCompletionMode, all_language_settings,
+        WordsCompletionMode,
     },
     point_to_lsp, text_diff_with_options,
 };
@@ -10157,7 +10157,6 @@ impl Editor {
                 self.inlay_hint_visibility_changed(cx);
                 cx.emit(EditorEvent::BufferEdited);
                 cx.emit(SearchEvent::MatchesInvalidated);
-
             }
             multi_buffer::Event::BufferRangesUpdated {
                 buffer,
@@ -10857,15 +10856,6 @@ impl Editor {
         let vim_mode = vim_mode_setting::VimModeSetting::try_get(cx)
             .map(|vim_mode| vim_mode.0)
             .unwrap_or(false);
-
-        let edit_predictions_provider = all_language_settings(file, cx).edit_predictions.provider;
-        let copilot_enabled = edit_predictions_provider
-            == language::language_settings::EditPredictionProvider::Copilot;
-        let copilot_enabled_for_language = self
-            .buffer
-            .read(cx)
-            .language_settings(cx)
-            .show_edit_predictions;
 
         let project = project.read(cx);
         let event_type = reported_event.event_type();

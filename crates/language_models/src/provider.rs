@@ -2,8 +2,6 @@ use collections::HashMap;
 use http_client::CustomHeaders;
 use http_client::http::{HeaderName, HeaderValue};
 
-pub mod anthropic;
-pub mod anthropic_compatible;
 pub mod api_compatible;
 pub mod cloud;
 pub mod open_ai;

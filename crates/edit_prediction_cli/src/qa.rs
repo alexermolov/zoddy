@@ -5,7 +5,6 @@
 
 use crate::{
     BatchProvider,
-    anthropic_client::AnthropicClient,
     example::Example,
     format_prompt::extract_cursor_excerpt_from_example,
     openai_client::OpenAiClient,
@@ -25,14 +24,13 @@ pub struct QaArgs {
     #[clap(long)]
     pub no_batch: bool,
 
-    /// Which LLM provider to use (anthropic or openai)
+    /// Which LLM provider to use (openai)
     #[clap(long, default_value = "openai")]
     pub backend: BatchProvider,
 }
 
 fn model_for_backend(backend: BatchProvider) -> &'static str {
     match backend {
-        BatchProvider::Anthropic => "claude-sonnet-4-5",
         BatchProvider::Openai => "gpt-5.2",
     }
 }
@@ -153,8 +151,6 @@ fn parse_response(response_text: &str) -> QaResult {
     }
 }
 
-static ANTHROPIC_CLIENT_BATCH: OnceLock<AnthropicClient> = OnceLock::new();
-static ANTHROPIC_CLIENT_PLAIN: OnceLock<AnthropicClient> = OnceLock::new();
 static OPENAI_CLIENT_BATCH: OnceLock<OpenAiClient> = OnceLock::new();
 static OPENAI_CLIENT_PLAIN: OnceLock<OpenAiClient> = OnceLock::new();
 
@@ -188,41 +184,6 @@ pub async fn run_qa(
     step_progress.set_substatus("generating");
 
     let response = match args.backend {
-        BatchProvider::Anthropic => {
-            let client = if args.no_batch {
-                ANTHROPIC_CLIENT_PLAIN.get_or_init(|| {
-                    AnthropicClient::plain().expect("Failed to create Anthropic client")
-                })
-            } else {
-                ANTHROPIC_CLIENT_BATCH.get_or_init(|| {
-                    AnthropicClient::batch(&LLM_CACHE_DB)
-                        .expect("Failed to create Anthropic client")
-                })
-            };
-
-            let messages = vec![anthropic::Message {
-                role: anthropic::Role::User,
-                output_config: None,
-                content: vec![anthropic::RequestContent::Text {
-                    text: prompt,
-                    cache_control: None,
-                }],
-            }];
-
-            let Some(response) = client.generate(model, 1024, messages, None, false).await? else {
-                return Ok(());
-            };
-
-            response
-                .content
-                .iter()
-                .filter_map(|c| match c {
-                    anthropic::ResponseContent::Text { text } => Some(text.as_str()),
-                    _ => None,
-                })
-                .collect::<Vec<_>>()
-                .concat()
-        }
         BatchProvider::Openai => {
             let client = if args.no_batch {
                 OPENAI_CLIENT_PLAIN
@@ -284,12 +245,6 @@ pub async fn sync_batches(args: &QaArgs) -> Result<()> {
     }
 
     match args.backend {
-        BatchProvider::Anthropic => {
-            let client = ANTHROPIC_CLIENT_BATCH.get_or_init(|| {
-                AnthropicClient::batch(&LLM_CACHE_DB).expect("Failed to create Anthropic client")
-            });
-            client.sync_batches().await?;
-        }
         BatchProvider::Openai => {
             let client = OPENAI_CLIENT_BATCH.get_or_init(|| {
                 OpenAiClient::batch(&LLM_CACHE_DB).expect("Failed to create OpenAI client")

@@ -14,7 +14,6 @@ path = "src/main.rs"
 
 [dependencies]
 anyhow.workspace = true
-anthropic.workspace = true
 http_client.workspace = true
 chrono.workspace = true
 clap = "4"

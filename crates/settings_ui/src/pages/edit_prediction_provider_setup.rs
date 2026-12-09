@@ -10,7 +10,6 @@ use language::language_settings::AllLanguageSettings;
 
 use settings::Settings as _;
 use ui::{ButtonLink, ConfiguredApiCard, ContextMenu, DropdownMenu, DropdownStyle, prelude::*};
-use workspace::AppState;
 
 const OLLAMA_API_URL_PLACEHOLDER: &str = "http://localhost:11434";
 const OLLAMA_MODEL_PLACEHOLDER: &str = "qwen2.5-coder:3b-base";
@@ -32,8 +31,6 @@ pub(crate) fn render_edit_prediction_setup_page(
     let providers = [
         Some(render_provider_dropdown(window, cx)),
         Some(render_zed_provider(settings_window, window, cx).into_any_element()),
-        render_github_copilot_provider(settings_window, window, cx)
-            .map(IntoElement::into_any_element),
         Some(
             render_api_key_provider(
                 IconName::Inception,
@@ -931,75 +928,4 @@ fn render_zed_provider(
                 .no_padding(true),
         )
         .child(div().px_neg_8().child(additional_fields))
-}
-
-fn copilot_settings() -> Box<[SettingsPageItem]> {
-    Box::new([SettingsPageItem::SettingItem(SettingItem {
-        title: "Prediction Debounce",
-        description: "Delay in milliseconds before automatically requesting a prediction after typing stops. Set to 0 to request predictions immediately.",
-        field: Box::new(SettingField {
-            organization_override: None,
-            pick: |settings| {
-                settings
-                    .project
-                    .all_languages
-                    .edit_predictions
-                    .as_ref()?
-                    .copilot
-                    .as_ref()?
-                    .prediction_debounce
-                    .as_ref()
-            },
-            write: |settings, value, _app: &App| {
-                settings
-                    .project
-                    .all_languages
-                    .edit_predictions
-                    .get_or_insert_default()
-                    .copilot
-                    .get_or_insert_default()
-                    .prediction_debounce = value;
-            },
-            json_path: Some("edit_predictions.copilot.prediction_debounce"),
-        }),
-        metadata: None,
-        files: USER,
-    })])
-}
-
-fn render_github_copilot_provider(
-    settings_window: &SettingsWindow,
-    window: &mut Window,
-    cx: &mut Context<SettingsWindow>,
-) -> Option<impl IntoElement> {
-    let configuration_view = window.use_state(cx, |_, cx| {
-        copilot_ui::ConfigurationView::new(
-            move |cx| {
-                let app_state = AppState::global(cx);
-                copilot::GlobalCopilotAuth::try_get_or_init(app_state, cx)
-                    .is_some_and(|copilot| copilot.0.read(cx).is_authenticated())
-            },
-            copilot_ui::ConfigurationMode::EditPrediction,
-            cx,
-        )
-    });
-
-    let additional_fields = settings_window
-        .render_sub_page_items_section(copilot_settings().iter().enumerate(), true, window, cx)
-        .into_any_element();
-
-    Some(
-        v_flex()
-            .id("github-copilot")
-            .min_w_0()
-            .pt_8()
-            .gap_1p5()
-            .child(
-                SettingsSectionHeader::new("GitHub Copilot")
-                    .icon(IconName::Copilot)
-                    .no_padding(true),
-            )
-            .child(configuration_view)
-            .child(div().px_neg_8().child(additional_fields)),
-    )
 }

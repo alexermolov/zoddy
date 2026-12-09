@@ -1,7 +1,6 @@
 use client::{Client, UserStore};
 use codestral::{CodestralEditPredictionDelegate, load_codestral_api_key};
 use collections::HashMap;
-use copilot::CopilotEditPredictionDelegate;
 use edit_prediction::{EditPredictionModel, ZedEditPredictionDelegate, fim};
 use editor::{EditPredictionRequestTrigger, Editor};
 use gpui::{AnyWindowHandle, App, AppContext as _, Context, Entity, WeakEntity};
@@ -87,7 +86,6 @@ pub fn init(client: Arc<Client>, user_store: Entity<UserStore>, cx: &mut App) {
             let new_provider_config = edit_prediction_provider_config_for_settings(cx);
 
             if new_provider_config != previous_config {
-
                 previous_config = new_provider_config;
                 assign_edit_prediction_providers(
                     &editors,
@@ -108,7 +106,6 @@ fn edit_prediction_provider_config_for_settings(cx: &App) -> Option<EditPredicti
     let provider = settings.provider;
     match provider {
         EditPredictionProvider::None => None,
-        EditPredictionProvider::Copilot => Some(EditPredictionProviderConfig::Copilot),
         EditPredictionProvider::Zed => {
             Some(EditPredictionProviderConfig::Zed(EditPredictionModel::Zeta))
         }
@@ -151,7 +148,6 @@ fn edit_prediction_provider_config_for_settings(cx: &App) -> Option<EditPredicti
 
 #[derive(Copy, Clone, PartialEq, Eq)]
 enum EditPredictionProviderConfig {
-    Copilot,
     Codestral,
     Zed(EditPredictionModel),
 }
@@ -159,7 +155,6 @@ enum EditPredictionProviderConfig {
 impl EditPredictionProviderConfig {
     fn name(&self) -> &'static str {
         match self {
-            EditPredictionProviderConfig::Copilot => "Copilot",
             EditPredictionProviderConfig::Codestral => "Codestral",
             EditPredictionProviderConfig::Zed(model) => match model {
                 EditPredictionModel::Zeta => "Zeta",
@@ -222,24 +217,6 @@ fn assign_edit_prediction_provider(
             editor.set_edit_prediction_provider::<ZedEditPredictionDelegate>(
                 None, trigger, window, cx,
             );
-        }
-        Some(EditPredictionProviderConfig::Copilot) => {
-            let ep_store = edit_prediction::EditPredictionStore::global(client, &user_store, cx);
-            let Some(project) = editor.project().cloned() else {
-                return;
-            };
-            let copilot =
-                ep_store.update(cx, |this, cx| this.start_copilot_for_project(&project, cx));
-
-            if let Some(copilot) = copilot {
-                if let Some(buffer) = singleton_buffer {
-                    copilot.update(cx, |copilot, cx| {
-                        copilot.register_buffer(&buffer, cx);
-                    });
-                }
-                let provider = cx.new(|_| CopilotEditPredictionDelegate::new(copilot));
-                editor.set_edit_prediction_provider(Some(provider), trigger, window, cx);
-            }
         }
         Some(EditPredictionProviderConfig::Codestral) => {
             let http_client = client.http_client();

@@ -1,4 +1,3 @@
-mod anthropic_client;
 mod distill;
 mod example;
 mod filter_languages;
@@ -23,7 +22,6 @@ mod score;
 mod split_commit;
 mod split_dataset;
 
-mod synthesize;
 mod truncate_expected_patch;
 mod word_diff;
 use anyhow::Context as _;
@@ -41,7 +39,6 @@ use zeta_prompt::{ContextSource, ZetaFormat};
 use reqwest_client::ReqwestClient;
 use serde::{Deserialize, Deserializer, Serialize, Serializer};
 use std::collections::VecDeque;
-use std::env;
 use std::fmt::Display;
 use std::fs::{File, OpenOptions};
 use std::hash::{Hash, Hasher};
@@ -65,7 +62,6 @@ use crate::retrieve_context::{
 use crate::score::run_scoring;
 use crate::split_commit::SplitCommitArgs;
 use crate::split_dataset::SplitArgs;
-use crate::synthesize::{SynthesizeConfig, run_synthesize};
 use crate::truncate_expected_patch::TruncatePatchArgs;
 
 #[derive(Parser, Debug)]
@@ -235,8 +231,6 @@ enum Command {
     Distill,
     /// Print aggregated scores
     Eval(EvalArgs),
-    /// Generate eval examples by analyzing git commits from a repository
-    Synthesize(SynthesizeArgs),
     /// Remove git repositories and worktrees
     Clean,
     /// Generate an evaluation example by splitting a chronologically-ordered commit
@@ -247,7 +241,7 @@ enum Command {
     Split(SplitArgs),
     /// Filter a JSONL dataset by programming language (based on cursor_path extension)
     FilterLanguages(FilterLanguagesArgs),
-    /// Import Anthropic batch results by batch IDs (useful for recovering after database loss)
+    /// Import OpenAI batch results by batch IDs (useful for recovering after database loss)
     ImportBatch(ImportBatchArgs),
     /// Assess the quality of predictions using LLM-as-a-judge
     Qa(qa::QaArgs),
@@ -309,9 +303,6 @@ impl Display for Command {
                     write!(f, " --provider={}", provider)?;
                 }
                 Ok(())
-            }
-            Command::Synthesize(args) => {
-                write!(f, "synthesize --repos {}", args.repos.join(" "))
             }
             Command::Clean => write!(f, "clean"),
             Command::SplitCommit(_) => write!(f, "split-commit"),
@@ -395,10 +386,8 @@ impl EvalArgs {
 
 #[derive(Clone, Copy, Default, Debug, PartialEq, Eq, Hash)]
 pub enum TeacherBackend {
-    Sonnet46,
-    #[default]
-    Sonnet45,
     Gpt52,
+    #[default]
     Gpt54,
     Gpt55,
 }
@@ -406,8 +395,6 @@ pub enum TeacherBackend {
 impl std::fmt::Display for TeacherBackend {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
-            TeacherBackend::Sonnet46 => write!(f, "sonnet46"),
-            TeacherBackend::Sonnet45 => write!(f, "sonnet45"),
             TeacherBackend::Gpt52 => write!(f, "gpt52"),
             TeacherBackend::Gpt54 => write!(f, "gpt54"),
             TeacherBackend::Gpt55 => write!(f, "gpt55"),
@@ -420,15 +407,10 @@ impl std::str::FromStr for TeacherBackend {
 
     fn from_str(s: &str) -> Result<Self, Self::Err> {
         match s.to_lowercase().as_str() {
-            "sonnet45" | "sonnet" | "claude" => Ok(TeacherBackend::Sonnet45),
-            "sonnet46" => Ok(TeacherBackend::Sonnet46),
             "gpt52" => Ok(TeacherBackend::Gpt52),
             "gpt54" | "gpt" | "openai" => Ok(TeacherBackend::Gpt54),
             "gpt55" => Ok(TeacherBackend::Gpt55),
-            "v0114180editableregion" => Ok(TeacherBackend::Sonnet45),
-            _ => anyhow::bail!(
-                "unknown teacher backend `{s}`. Valid options: sonnet45, sonnet46, gpt52, gpt54, gpt55"
-            ),
+            _ => anyhow::bail!("unknown teacher backend `{s}`. Valid options: gpt52, gpt54, gpt55"),
         }
     }
 }
@@ -436,8 +418,6 @@ impl std::str::FromStr for TeacherBackend {
 impl TeacherBackend {
     pub fn model_name(&self) -> &'static str {
         match self {
-            TeacherBackend::Sonnet45 => "claude-sonnet-4-5",
-            TeacherBackend::Sonnet46 => "claude-sonnet-4-6",
             TeacherBackend::Gpt52 => "gpt-5.2",
             TeacherBackend::Gpt54 => "gpt-5.4",
             TeacherBackend::Gpt55 => "gpt-5.5",
@@ -536,7 +516,7 @@ impl std::str::FromStr for PredictionProvider {
                 anyhow::bail!(
                     "unknown provider `{provider}`. Valid options: mercury, zeta1, zeta2, zeta2:<version>, teacher, teacher:<backend>, teacher-jumps, teacher-jumps:<backend>, teacher-non-batching, teacher-jumps-non-batching, repair\n\
                  For zeta2, you can optionally specify a version like `zeta2:ordered` or `zeta2:V0113_Ordered`.\n\
-                 For teacher providers, you can specify a backend like `teacher:sonnet46`, `teacher-jumps:sonnet46`, `teacher-jumps-non-batching:sonnet46`, or `teacher:gpt52`.\n\
+                 For teacher providers, you can specify a backend like `teacher:gpt52`, `teacher-jumps:gpt52`, `teacher-jumps-non-batching:gpt52`, or `teacher:gpt54`.\n\
                  Available zeta versions:\n{}",
                     ZetaFormat::options_as_string()
                 )
@@ -586,37 +566,17 @@ impl<'de> Deserialize<'de> for PredictionProvider {
 }
 
 #[derive(Debug, Args, Clone)]
-struct SynthesizeArgs {
-    /// Repository URLs (git@github.com:owner/repo or https://...)
-    #[clap(long, required = true, num_args = 1..)]
-    repos: Vec<String>,
-
-    /// Number of examples to generate per repository
-    #[clap(long, default_value_t = 5)]
-    count: usize,
-
-    /// Maximum commits to scan per repository before giving up
-    #[clap(long, default_value_t = 100)]
-    max_commits: usize,
-
-    /// Ignore state file and reprocess all commits
-    #[clap(long)]
-    fresh: bool,
-}
-
-#[derive(Debug, Args, Clone)]
 struct ImportBatchArgs {
-    /// Batch IDs to import (e.g., msgbatch_xxx for Anthropic, batch_xxx for OpenAI)
+    /// Batch IDs to import (e.g., batch_xxx for OpenAI)
     #[clap(long, required = true, num_args = 1..)]
     batch_ids: Vec<String>,
-    /// Which provider's batches to import (anthropic or openai)
-    #[clap(long, default_value = "anthropic")]
+    /// Which provider's batches to import (openai)
+    #[clap(long, default_value = "openai")]
     provider: BatchProvider,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, clap::ValueEnum)]
 enum BatchProvider {
-    Anthropic,
     Openai,
 }
 
@@ -626,12 +586,12 @@ mod tests {
 
     #[test]
     fn prediction_provider_jumps_non_batched_round_trips_to_primary_spelling() {
-        let provider: PredictionProvider = "teacher-jumps-non-batching:sonnet46".parse().unwrap();
+        let provider: PredictionProvider = "teacher-jumps-non-batching:gpt54".parse().unwrap();
         assert_eq!(
             provider,
-            PredictionProvider::TeacherJumpsNonBatching(TeacherBackend::Sonnet46)
+            PredictionProvider::TeacherJumpsNonBatching(TeacherBackend::Gpt54)
         );
-        assert_eq!(provider.to_string(), "teacher-jumps-non-batching:sonnet46");
+        assert_eq!(provider.to_string(), "teacher-jumps-non-batching:gpt54");
     }
 
     #[test]
@@ -1101,14 +1061,6 @@ fn main() {
         Command::ImportBatch(import_args) => {
             gpui::block_on(async {
                 match import_args.provider {
-                    BatchProvider::Anthropic => {
-                        let client = anthropic_client::AnthropicClient::batch(&paths::LLM_CACHE_DB)
-                            .expect("Failed to create Anthropic client");
-                        if let Err(e) = client.import_batches(&import_args.batch_ids).await {
-                            eprintln!("Error importing Anthropic batches: {:?}", e);
-                            std::process::exit(1);
-                        }
-                    }
                     BatchProvider::Openai => {
                         let client = openai_client::OpenAiClient::batch(&paths::LLM_CACHE_DB)
                             .expect("Failed to create OpenAI client");
@@ -1137,35 +1089,6 @@ fn main() {
             return;
         }
 
-        Command::Synthesize(synth_args) => {
-            let output_dir = if let Some(output_dir) = args.output {
-                output_dir
-            } else {
-                let default_output_dir = env::current_dir()
-                    .unwrap()
-                    .join("crates/edit_prediction_cli/evals-generated");
-                if default_output_dir.parent().unwrap().exists() {
-                    std::fs::create_dir(&default_output_dir).ok();
-                    default_output_dir
-                } else {
-                    panic!("output dir is required");
-                }
-            };
-            let config = SynthesizeConfig {
-                repo_urls: synth_args.repos.clone(),
-                count: synth_args.count,
-                max_commits: synth_args.max_commits,
-                output_dir,
-                fresh: synth_args.fresh,
-            };
-            gpui::block_on(async {
-                if let Err(e) = run_synthesize(config).await {
-                    eprintln!("Error: {:?}", e);
-                    std::process::exit(1);
-                }
-            });
-            return;
-        }
         Command::SplitCommit(split_commit_args) => {
             if let Err(error) = split_commit::run_split_commit(
                 split_commit_args,
@@ -1400,7 +1323,6 @@ fn main() {
                                                 .await?;
                                         }
                                         Command::Clean
-                                        | Command::Synthesize(_)
                                         | Command::SplitCommit(_)
                                         | Command::Split(_)
                                         | Command::TruncatePatch(_)

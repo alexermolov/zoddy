@@ -790,24 +790,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "anthropic"
-version = "0.1.0"
-dependencies = [
- "anyhow",
- "chrono",
- "collections",
- "futures 0.3.34",
- "http_client",
- "language_model_core",
- "log",
- "schemars 1.0.4",
- "serde",
- "serde_json",
- "strum 0.28.0",
- "thiserror 2.0.21",
-]
-
-[[package]]
 name = "any_vec"
 version = "0.14.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -3682,81 +3664,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "copilot"
-version = "0.1.0"
-dependencies = [
- "anyhow",
- "collections",
- "command_palette_hooks",
- "copilot_chat",
- "edit_prediction_types",
- "editor",
- "fs",
- "futures 0.3.34",
- "gpui",
- "icons",
- "indoc",
- "language",
- "log",
- "lsp",
- "managed_resources",
- "node_runtime",
- "parking_lot",
- "paths",
- "pretty_assertions",
- "project",
- "rpc",
- "serde",
- "serde_json",
- "settings",
- "sum_tree",
- "theme",
- "theme_settings",
- "util",
- "workspace",
- "zlog",
-]
-
-[[package]]
-name = "copilot_chat"
-version = "0.1.0"
-dependencies = [
- "anthropic",
- "anyhow",
- "collections",
- "credentials_provider",
- "futures 0.3.34",
- "gpui",
- "http_client",
- "language_model",
- "log",
- "serde",
- "serde_json",
- "util",
-]
-
-[[package]]
-name = "copilot_ui"
-version = "0.1.0"
-dependencies = [
- "anyhow",
- "copilot",
- "copilot_chat",
- "gpui",
- "language",
- "log",
- "lsp",
- "menu",
- "project",
- "release_channel",
- "serde_json",
- "settings",
- "ui",
- "util",
- "workspace",
-]
-
-[[package]]
 name = "core-foundation"
 version = "0.9.4"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -5316,8 +5223,6 @@ dependencies = [
  "cloud_api_types",
  "cloud_llm_client",
  "collections",
- "copilot",
- "copilot_ui",
  "credentials_provider",
  "criterion",
  "ctor",
@@ -5374,7 +5279,6 @@ dependencies = [
 name = "edit_prediction_cli"
 version = "0.1.0"
 dependencies = [
- "anthropic",
  "anyhow",
  "chrono",
  "clap",
@@ -5490,8 +5394,6 @@ dependencies = [
  "cloud_llm_client",
  "codestral",
  "command_palette_hooks",
- "copilot",
- "copilot_ui",
  "credentials_provider",
  "edit_prediction",
  "edit_prediction_types",
@@ -7425,20 +7327,6 @@ dependencies = [
  "log",
  "plain",
  "scroll",
-]
-
-[[package]]
-name = "google_ai"
-version = "0.1.0"
-dependencies = [
- "anyhow",
- "futures 0.3.34",
- "http_client",
- "language_model_core",
- "log",
- "serde",
- "serde_json",
- "uuid",
 ]
 
 [[package]]
@@ -9772,7 +9660,6 @@ name = "language_models"
 version = "0.1.0"
 dependencies = [
  "ai_onboarding",
- "anthropic",
  "anyhow",
  "client",
  "clock",
@@ -9813,12 +9700,10 @@ dependencies = [
 name = "language_models_cloud"
 version = "0.1.0"
 dependencies = [
- "anthropic",
  "anyhow",
  "cloud_api_client",
  "cloud_llm_client",
  "futures 0.3.34",
- "google_ai",
  "gpui",
  "http_client",
  "language_model",
@@ -12754,10 +12639,8 @@ dependencies = [
 name = "opencode"
 version = "0.1.0"
 dependencies = [
- "anthropic",
  "anyhow",
  "futures 0.3.34",
- "google_ai",
  "http_client",
  "language_model_core",
  "log",
@@ -17018,8 +16901,6 @@ dependencies = [
  "collections",
  "component",
  "context_server",
- "copilot",
- "copilot_ui",
  "cpal",
  "credentials_provider",
  "edit_prediction",
@@ -23543,9 +23424,6 @@ dependencies = [
  "collections",
  "command_palette",
  "component_preview",
- "copilot",
- "copilot_chat",
- "copilot_ui",
  "crashes",
  "dap_adapters",
  "db",

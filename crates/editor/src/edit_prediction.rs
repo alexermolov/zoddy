@@ -1,4 +1,5 @@
 use super::*;
+use language::language_settings::all_language_settings;
 
 pub fn make_suggestion_styles(cx: &App) -> EditPredictionStyles {
     EditPredictionStyles {

@@ -1,4 +1,3 @@
-use anthropic::AnthropicModelMode;
 use anyhow::{Context as _, Result};
 use cloud_api_client::ClientApiError;
 use cloud_llm_client::{
@@ -11,7 +10,6 @@ use futures::{
     AsyncBufReadExt, AsyncReadExt as _, FutureExt, Stream, StreamExt, future::BoxFuture,
     io::BufReader, stream,
 };
-use google_ai::GoogleModelMode;
 use gpui::{App, AppContext, Context, Task};
 use http_client::http::{HeaderMap, HeaderValue};
 use http_client::{
@@ -39,10 +37,6 @@ use std::task::Poll;
 use std::time::Duration;
 use thiserror::Error;
 
-use anthropic::completion::{
-    AnthropicEventMapper, AnthropicPromptCacheMode, collect_compaction_result, into_anthropic,
-};
-use google_ai::completion::{GoogleEventMapper, into_google};
 use language_model::chat_completion::ChatCompletionEventMapper;
 use open_ai::completion::{
     ChatCompletionMaxTokensParameter, OpenAiResponseEventMapper, into_open_ai,
@@ -195,15 +189,6 @@ pub enum ModelMode {
     },
 }
 
-impl From<ModelMode> for AnthropicModelMode {
-    fn from(value: ModelMode) -> Self {
-        match value {
-            ModelMode::Default => AnthropicModelMode::Default,
-            ModelMode::Thinking { budget_tokens } => AnthropicModelMode::Thinking { budget_tokens },
-        }
-    }
-}
-
 pub struct PerformLlmCompletionResponse {
     pub response: Response<AsyncBody>,
     pub includes_status_messages: bool,
@@ -327,40 +312,6 @@ impl<TP: CloudLlmTokenProvider> CloudModelProvider<TP> {
         }
         .into())
     }
-}
-
-fn anthropic_request(
-    config: &cloud_llm_client::LanguageModel,
-    request: LanguageModelRequest,
-) -> Result<anthropic::Request> {
-    let enable_thinking = request.thinking_allowed && config.supports_thinking;
-    let effort = request
-        .thinking_effort
-        .as_ref()
-        .and_then(|effort| anthropic::Effort::from_str(effort).ok());
-    let mut request = into_anthropic(
-        request,
-        config.id.to_string(),
-        1.0,
-        config.max_output_tokens as u64,
-        if enable_thinking && effort.is_some() {
-            AnthropicModelMode::AdaptiveThinking
-        } else if enable_thinking {
-            AnthropicModelMode::Thinking {
-                budget_tokens: Some(4_096),
-            }
-        } else {
-            AnthropicModelMode::Default
-        },
-        None,
-        true,
-        AnthropicPromptCacheMode::Automatic,
-        &ANTHROPIC_PROVIDER_ID,
-    )?;
-    if !config.supports_fast_mode {
-        request.speed = None;
-    }
-    Ok(request)
 }
 
 fn open_ai_request(
@@ -497,6 +448,57 @@ impl From<ApiError> for LanguageModelCompletionError {
     }
 }
 
+/// Metadata describing Claude "Fable" models. The upstream Anthropic
+/// contract crate is no longer linked into this workspace, so these values are
+/// inlined here to preserve the model metadata exposed to callers.
+const FABLE_MODEL_ID_PREFIX: &str = "claude-fable-5";
+const FABLE_FALLBACK_MODEL_ID: &str = "claude-opus-4-8";
+const MIN_COMPACTION_TRIGGER_TOKENS: u64 = 50_000;
+
+/// Checks for models that reject forced tool choice on every request, not
+/// request-specific restrictions such as manual extended thinking.
+fn supports_forced_tool_use(model_id: &str) -> bool {
+    !matches!(
+        model_id,
+        "claude-fable-5-2"
+            | "claude-mythos-5-2"
+            | "claude-opus-5-5"
+            | "claude-fable-5-1"
+            | "claude-mythos-5-1"
+            | "claude-sonnet-5-5"
+    )
+}
+
+/// Whether this model accepts system messages inside conversation history.
+fn supports_mid_conversation_system_messages(model_id: &str) -> bool {
+    if model_id == "claude-mythos-preview" {
+        return true;
+    }
+    model_version_at_least(model_id, |family| match family {
+        "opus" => Some((4, 8)),
+        "sonnet" | "haiku" => Some((5, 5)),
+        "fable" | "mythos" => Some((5, 0)),
+        _ => None,
+    })
+}
+
+fn model_version_at_least(
+    model_id: &str,
+    minimum_version: impl FnOnce(&str) -> Option<(u8, u8)>,
+) -> bool {
+    let Some((family, major, minor)) = parse_claude_model_version(model_id) else {
+        return false;
+    };
+    minimum_version(family).is_some_and(|minimum| (major, minor) >= minimum)
+}
+
+fn parse_claude_model_version(model_id: &str) -> Option<(&str, u8, u8)> {
+    let (family, version) = model_id.strip_prefix("claude-")?.split_once('-')?;
+    let (major, minor) = version.split_once('-').unwrap_or((version, "0"));
+    // Only infer from plain versions, not dated snapshots or custom aliases.
+    Some((family, major.parse().ok()?, minor.parse().ok()?))
+}
+
 /// Describes a model from the Zoddy cloud model list.
 pub fn language_model(model: &cloud_llm_client::LanguageModel) -> LanguageModel {
     use cloud_llm_client::LanguageModelProvider::*;
@@ -521,8 +523,8 @@ pub fn language_model(model: &cloud_llm_client::LanguageModel) -> LanguageModel 
             None
         },
         requires_data_retention: requires_data_retention(model),
-        refusal_fallback_model_id: if model.id.0.starts_with(anthropic::FABLE_MODEL_ID_PREFIX) {
-            Some(anthropic::FABLE_FALLBACK_MODEL_ID)
+        refusal_fallback_model_id: if model.id.0.starts_with(FABLE_MODEL_ID_PREFIX) {
+            Some(FABLE_FALLBACK_MODEL_ID)
         } else {
             None
         },
@@ -533,7 +535,7 @@ pub fn language_model(model: &cloud_llm_client::LanguageModel) -> LanguageModel 
         supports_fast_mode: model.supports_fast_mode,
         supports_ultrafast_mode: false,
         supports_system_prompt_updates: match model.provider {
-            Anthropic => anthropic::supports_mid_conversation_system_messages(&model.id.0),
+            Anthropic => supports_mid_conversation_system_messages(&model.id.0),
             OpenAi => true,
             Google | XAi => false,
         },
@@ -543,7 +545,7 @@ pub fn language_model(model: &cloud_llm_client::LanguageModel) -> LanguageModel 
             && supports_explicit_compaction,
         minimum_explicit_compaction_input_tokens: (model.provider == Anthropic
             && supports_explicit_compaction)
-            .then_some(anthropic::MIN_COMPACTION_TRIGGER_TOKENS),
+            .then_some(MIN_COMPACTION_TRIGGER_TOKENS),
         supported_effort_levels: model
             .supported_effort_levels
             .iter()
@@ -558,7 +560,7 @@ pub fn language_model(model: &cloud_llm_client::LanguageModel) -> LanguageModel 
         tool_choice_support: LanguageModelToolChoiceSupport {
             auto: true,
             none: true,
-            any: model.provider != Anthropic || anthropic::supports_forced_tool_use(&model.id.0),
+            any: model.provider != Anthropic || supports_forced_tool_use(&model.id.0),
         },
         // Anthropic invalidates cached messages when `tool_choice` changes.
         prompt_compaction_strategy: match model.provider {
@@ -580,7 +582,7 @@ pub fn language_model(model: &cloud_llm_client::LanguageModel) -> LanguageModel 
 
 fn requires_data_retention(model: &cloud_llm_client::LanguageModel) -> bool {
     // Anthropic cannot offer Fable models with Zero Data Retention
-    model.id.0.starts_with(anthropic::FABLE_MODEL_ID_PREFIX)
+    model.id.0.starts_with(FABLE_MODEL_ID_PREFIX)
 }
 
 fn supports_explicit_compaction(model: &cloud_llm_client::LanguageModel) -> bool {
@@ -667,7 +669,18 @@ impl<TP: CloudLlmTokenProvider + 'static> CloudModelProvider<TP> {
     }
 
     pub fn update_models(&mut self, response: ListModelsResponse) {
-        let models: Vec<_> = response.models.into_iter().map(Arc::new).collect();
+        let models: Vec<_> = response
+            .models
+            .into_iter()
+            .filter(|model| {
+                !matches!(
+                    model.provider,
+                    cloud_llm_client::LanguageModelProvider::Anthropic
+                        | cloud_llm_client::LanguageModelProvider::Google
+                )
+            })
+            .map(Arc::new)
+            .collect();
 
         self.default_model = models
             .iter()
@@ -728,63 +741,6 @@ impl<TP: CloudLlmTokenProvider + 'static> CloudModelProvider<TP> {
         Ok(())
     }
 
-    fn compact_anthropic(
-        &self,
-        config: &cloud_llm_client::LanguageModel,
-        request_limiter: &RateLimiter,
-        request: LanguageModelRequest,
-        cx: &App,
-    ) -> BoxFuture<'static, Result<CompactionResult, LanguageModelCompletionError>> {
-        let thread_id = request.thread_id.clone();
-        let prompt_id = request.prompt_id.clone();
-        let app_version = self.app_version.clone();
-        let request = match anthropic_request(config, request) {
-            Ok(request) => request.into_compact_request(),
-            Err(error) => return async move { Err(error.into()) }.boxed(),
-        };
-
-        let http_client = self.http_client.clone();
-        let token_provider = self.token_provider.clone();
-        let auth_context = token_provider.auth_context(cx);
-        let executor = cx.background_executor().clone();
-        let future = request_limiter.run(async move {
-            let PerformLlmCompletionResponse {
-                response,
-                includes_status_messages,
-            } = Self::perform_llm_completion(
-                &http_client,
-                &*token_provider,
-                auth_context,
-                app_version,
-                CompletionBody {
-                    thread_id,
-                    prompt_id,
-                    provider: cloud_llm_client::LanguageModelProvider::Anthropic,
-                    model: request.model.clone(),
-                    provider_request: serde_json::to_value(&request).map_err(|error| {
-                        LanguageModelCompletionError::SerializeRequest {
-                            provider: ANTHROPIC_PROVIDER_NAME,
-                            error,
-                        }
-                    })?,
-                },
-            )
-            .await?;
-
-            let mut mapper =
-                AnthropicEventMapper::new(ANTHROPIC_PROVIDER_NAME, ANTHROPIC_PROVIDER_ID);
-            let stream = map_cloud_completion_events(
-                Box::pin(response_lines(response, includes_status_messages)),
-                &ANTHROPIC_PROVIDER_NAME,
-                move |event| mapper.map_event(event),
-            );
-            let stream = language_model::stream_in_background(stream.boxed(), executor);
-            let (context, usage) =
-                collect_compaction_result(stream, ANTHROPIC_PROVIDER_NAME).await?;
-            Ok(CompactionResult { context, usage })
-        });
-        future.boxed()
-    }
     /// Explicit compaction via OpenAI's dedicated compact operation, proxied
     /// through the cloud's `/completions/compact` endpoint.
     fn compact_open_ai(
@@ -913,13 +869,12 @@ impl<TP: CloudLlmTokenProvider + 'static> CloudModelProvider<TP> {
             cloud_llm_client::LanguageModelProvider::OpenAi => {
                 self.compact_open_ai(&config, &request_limiter, request, cx)
             }
-            cloud_llm_client::LanguageModelProvider::Anthropic => {
-                self.compact_anthropic(&config, &request_limiter, request, cx)
-            }
             // Unreachable while the `supports_explicit_compaction` guard
-            // above holds, but a provider mismatch should degrade to the
-            // same unsupported error rather than panic.
-            cloud_llm_client::LanguageModelProvider::Google
+            // above holds, but a provider mismatch (including providers whose
+            // upstream support is not linked into this crate) should degrade
+            // to the same unsupported error rather than panic.
+            cloud_llm_client::LanguageModelProvider::Anthropic
+            | cloud_llm_client::LanguageModelProvider::Google
             | cloud_llm_client::LanguageModelProvider::XAi => async {
                 Err(LanguageModelCompletionError::Other(anyhow::anyhow!(
                     "this cloud model does not support explicit compaction"
@@ -947,10 +902,16 @@ impl<TP: CloudLlmTokenProvider + 'static> CloudModelProvider<TP> {
         }
         use cloud_llm_client::LanguageModelProvider;
         let provider_request = match config.provider {
-            LanguageModelProvider::Anthropic => anthropic_request(&config, request)
-                .and_then(|request| Ok(serde_json::to_value(request)?)),
             LanguageModelProvider::OpenAi => open_ai_request(&config, request)
                 .and_then(|request| Ok(serde_json::to_value(request)?)),
+            LanguageModelProvider::Anthropic | LanguageModelProvider::Google => {
+                return async move {
+                    Err(LanguageModelCompletionError::Other(anyhow::anyhow!(
+                        "this cloud model's provider is unavailable"
+                    )))
+                }
+                .boxed();
+            }
             _ => return async { Ok(None) }.boxed(),
         };
         let body = match provider_request {
@@ -1031,54 +992,13 @@ impl<TP: CloudLlmTokenProvider + 'static> CloudModelProvider<TP> {
         let app_version = self.app_version.clone();
         let provider_name = provider_name(&config.provider);
         match config.provider {
-            cloud_llm_client::LanguageModelProvider::Anthropic => {
-                let request = match anthropic_request(&config, request) {
-                    Ok(request) => request,
-                    Err(error) => return async move { Err(error.into()) }.boxed(),
-                };
-
-                let http_client = self.http_client.clone();
-                let token_provider = self.token_provider.clone();
-                let auth_context = token_provider.auth_context(cx);
-                let executor = cx.background_executor().clone();
-                let future = request_limiter.stream(async move {
-                    let PerformLlmCompletionResponse {
-                        response,
-                        includes_status_messages,
-                    } = Self::perform_llm_completion(
-                        &http_client,
-                        &*token_provider,
-                        auth_context,
-                        app_version,
-                        CompletionBody {
-                            thread_id,
-                            prompt_id,
-                            provider: cloud_llm_client::LanguageModelProvider::Anthropic,
-                            model: request.model.clone(),
-                            provider_request: serde_json::to_value(&request).map_err(|error| {
-                                LanguageModelCompletionError::SerializeRequest {
-                                    provider: provider_name.clone(),
-                                    error,
-                                }
-                            })?,
-                        },
-                    )
-                    .await?;
-
-                    let mut mapper =
-                        AnthropicEventMapper::new(provider_name.clone(), ANTHROPIC_PROVIDER_ID);
-                    let events = map_cloud_completion_events(
-                        Box::pin(response_lines(response, includes_status_messages)),
-                        &provider_name,
-                        move |event| mapper.map_event(event),
-                    );
-                    Ok(language_model::stream_in_background(
-                        events.boxed(),
-                        executor,
-                    ))
-                });
-                async move { Ok(future.await?.boxed()) }.boxed()
+            cloud_llm_client::LanguageModelProvider::Anthropic
+            | cloud_llm_client::LanguageModelProvider::Google => async move {
+                Err(LanguageModelCompletionError::Other(anyhow::anyhow!(
+                    "this cloud model's provider is unavailable"
+                )))
             }
+            .boxed(),
             cloud_llm_client::LanguageModelProvider::OpenAi => {
                 let http_client = self.http_client.clone();
                 let token_provider = self.token_provider.clone();
@@ -1177,66 +1097,6 @@ impl<TP: CloudLlmTokenProvider + 'static> CloudModelProvider<TP> {
                     Ok(language_model::stream_in_background(
                         events.boxed(),
                         executor,
-                    ))
-                });
-                async move { Ok(future.await?.boxed()) }.boxed()
-            }
-            cloud_llm_client::LanguageModelProvider::Google => {
-                let http_client = self.http_client.clone();
-                let token_provider = self.token_provider.clone();
-                let mut request = request;
-                // A thread keeps its effort across model switches, and Gemini rejects levels a
-                // model doesn't accept, including any level for thinking-budget models.
-                let effort_supported = request.thinking_effort.as_deref().is_some_and(|effort| {
-                    config
-                        .supported_effort_levels
-                        .iter()
-                        .any(|level| level.value.eq_ignore_ascii_case(effort))
-                });
-                if !effort_supported {
-                    request.thinking_effort = None;
-                }
-                let mode = if config.supports_thinking {
-                    GoogleModelMode::Thinking {
-                        budget_tokens: None,
-                    }
-                } else {
-                    GoogleModelMode::Default
-                };
-                let request = match into_google(request, config.id.to_string(), mode) {
-                    Ok(request) => request,
-                    Err(error) => return async move { Err(error.into()) }.boxed(),
-                };
-                let auth_context = token_provider.auth_context(cx);
-                let future = request_limiter.stream(async move {
-                    let PerformLlmCompletionResponse {
-                        response,
-                        includes_status_messages,
-                    } = Self::perform_llm_completion(
-                        &http_client,
-                        &*token_provider,
-                        auth_context,
-                        app_version,
-                        CompletionBody {
-                            thread_id,
-                            prompt_id,
-                            provider: cloud_llm_client::LanguageModelProvider::Google,
-                            model: request.model.model_id.clone(),
-                            provider_request: serde_json::to_value(&request).map_err(|error| {
-                                LanguageModelCompletionError::SerializeRequest {
-                                    provider: provider_name.clone(),
-                                    error,
-                                }
-                            })?,
-                        },
-                    )
-                    .await?;
-
-                    let mut mapper = GoogleEventMapper::new();
-                    Ok(map_cloud_completion_events(
-                        Box::pin(response_lines(response, includes_status_messages)),
-                        &provider_name,
-                        move |event| mapper.map_event(event),
                     ))
                 });
                 async move { Ok(future.await?.boxed()) }.boxed()
@@ -1405,146 +1265,11 @@ mod tests {
     use http_client::http::{HeaderMap, StatusCode};
     use language_model::{
         LanguageModelCompletionError, LanguageModelRequestMessage, MessageContent,
-        ProviderErrorCategory, Role, Speed, StopReason,
+        ProviderErrorCategory, Role, Speed,
     };
     use serde_json::json;
     use std::sync::Mutex;
     use std::sync::atomic::{AtomicBool, Ordering};
-
-    #[gpui::test]
-    async fn cloud_google_completion_emits_stop(cx: &mut gpui::TestAppContext) {
-        for (finish_reason, expected_stop) in [
-            ("STOP", StopReason::EndTurn),
-            ("MAX_TOKENS", StopReason::MaxTokens),
-            (
-                "SAFETY",
-                StopReason::Refusal(Some(language_model::RefusalDetails {
-                    reason: "SAFETY".into(),
-                    categories: Vec::new(),
-                    stage: Some(language_model::RefusalStage::Output),
-                })),
-            ),
-        ] {
-            let (provider, model) = cloud_google_test_model(vec![
-                json!({"event": {"candidates": [{
-                    "content": {"role": "model", "parts": [{"text": "Hello"}]}
-                }]}}),
-                json!({"status": CompletionRequestStatus::KeepAlive}),
-                json!({"event": {
-                    "candidates": [{
-                        "content": {"role": "model", "parts": [{"text": " world"}]},
-                        "finishReason": finish_reason
-                    }],
-                    "usageMetadata": {"promptTokenCount": 10, "candidatesTokenCount": 2}
-                }}),
-                json!({"status": "stream_ended"}),
-            ]);
-            let mut stream = cx
-                .update(|cx| {
-                    provider.stream_completion(&model, LanguageModelRequest::default(), cx)
-                })
-                .await
-                .unwrap();
-
-            assert!(matches!(
-                stream.next().await,
-                Some(Ok(LanguageModelCompletionEvent::Text(text))) if text == "Hello"
-            ));
-            assert!(matches!(
-                stream.next().await,
-                Some(Ok(LanguageModelCompletionEvent::UsageUpdate(usage)))
-                    if usage.input_tokens == 10 && usage.output_tokens == 2
-            ));
-            assert!(matches!(
-                stream.next().await,
-                Some(Ok(LanguageModelCompletionEvent::Text(text))) if text == " world"
-            ));
-            assert!(matches!(
-                stream.next().await,
-                Some(Ok(LanguageModelCompletionEvent::Stop(reason))) if reason == expected_stop
-            ));
-            assert!(stream.next().await.is_none());
-        }
-    }
-
-    #[gpui::test]
-    async fn cloud_google_tool_completion_preserves_transport_errors(
-        cx: &mut gpui::TestAppContext,
-    ) {
-        for stream_ended in [false, true] {
-            let mut events = vec![
-                json!({"event": {"candidates": [{
-                    "content": {"role": "model", "parts": [{
-                        "functionCall": {"name": "list_directory", "args": {"path": "."}}
-                    }]},
-                    "finishReason": "STOP"
-                }]}}),
-                json!({"status": CompletionRequestStatus::KeepAlive}),
-            ];
-            if stream_ended {
-                events.push(json!({"status": "stream_ended"}));
-            }
-            let (provider, model) = cloud_google_test_model(events);
-            let mut stream = cx
-                .update(|cx| {
-                    provider.stream_completion(&model, LanguageModelRequest::default(), cx)
-                })
-                .await
-                .unwrap();
-
-            assert!(matches!(
-                stream.next().await,
-                Some(Ok(LanguageModelCompletionEvent::ToolUse(tool)))
-                    if tool.name.as_ref() == "list_directory"
-            ));
-            assert!(matches!(
-                stream.next().await,
-                Some(Ok(LanguageModelCompletionEvent::Stop(StopReason::ToolUse)))
-            ));
-            if !stream_ended {
-                assert!(matches!(
-                    stream.next().await,
-                    Some(Err(
-                        LanguageModelCompletionError::StreamEndedUnexpectedly { .. }
-                    ))
-                ));
-            }
-            assert!(stream.next().await.is_none());
-        }
-    }
-
-    #[gpui::test]
-    async fn cloud_google_incomplete_completion_does_not_emit_stop(cx: &mut gpui::TestAppContext) {
-        for stream_ended in [false, true] {
-            let mut events = vec![json!({"event": {"candidates": [{
-                "content": {"role": "model", "parts": [{"text": "Partial answer"}]}
-            }]}})];
-            if stream_ended {
-                events.push(json!({"status": "stream_ended"}));
-            }
-            let (provider, model) = cloud_google_test_model(events);
-            let mut stream = cx
-                .update(|cx| {
-                    provider.stream_completion(&model, LanguageModelRequest::default(), cx)
-                })
-                .await
-                .unwrap();
-
-            assert!(matches!(
-                stream.next().await,
-                Some(Ok(LanguageModelCompletionEvent::Text(text))) if text == "Partial answer"
-            ));
-            if !stream_ended {
-                assert!(matches!(
-                    stream.next().await,
-                    Some(Err(
-                        LanguageModelCompletionError::StreamEndedUnexpectedly { .. }
-                    ))
-                ));
-            }
-            assert!(stream.next().await.is_none());
-        }
-    }
 
     #[gpui::test]
     async fn cloud_explicit_compaction_forwards_supported_request_fields(
@@ -1781,154 +1506,6 @@ mod tests {
                 "expected a missing compaction result error, got {error:?}"
             );
         }
-    }
-
-    #[gpui::test]
-    async fn cloud_anthropic_explicit_compaction_uses_paused_completion(
-        cx: &mut gpui::TestAppContext,
-    ) {
-        let captured_request = Arc::new(Mutex::new(None));
-        let captured_request_for_handler = captured_request.clone();
-        let http_client = FakeHttpClient::create(move |request| {
-            let captured_request = captured_request_for_handler.clone();
-            async move {
-                let uri = request.uri().to_string();
-                let mut body = request.into_body();
-                let mut body_text = String::new();
-                body.read_to_string(&mut body_text).await?;
-                *captured_request.lock().unwrap() = Some((uri, body_text));
-
-                let response_lines = [
-                    json!({
-                        "event": {
-                            "type": "message_start",
-                            "message": {
-                                "id": "msg_compact",
-                                "type": "message",
-                                "role": "assistant",
-                                "content": [],
-                                "model": "claude-opus-4-6",
-                                "stop_reason": null,
-                                "stop_sequence": null,
-                                "usage": {
-                                    "input_tokens": 0,
-                                    "output_tokens": 0
-                                }
-                            }
-                        }
-                    }),
-                    json!({
-                        "event": {
-                            "type": "content_block_start",
-                            "index": 0,
-                            "content_block": {
-                                "type": "compaction",
-                                "content": null,
-                                "encrypted_content": null
-                            }
-                        }
-                    }),
-                    json!({
-                        "event": {
-                            "type": "content_block_delta",
-                            "index": 0,
-                            "delta": {
-                                "type": "compaction_delta",
-                                "content": "Summary of the conversation.",
-                                "encrypted_content": "opaque-state"
-                            }
-                        }
-                    }),
-                    json!({
-                        "event": {
-                            "type": "content_block_stop",
-                            "index": 0
-                        }
-                    }),
-                    json!({
-                        "event": {
-                            "type": "message_delta",
-                            "delta": {
-                                "stop_reason": "compaction",
-                                "stop_sequence": null
-                            },
-                            "usage": {
-                                "input_tokens": 0,
-                                "output_tokens": 0,
-                                "iterations": [{
-                                    "type": "compaction",
-                                    "input_tokens": 60_000,
-                                    "output_tokens": 1_000
-                                }]
-                            }
-                        }
-                    }),
-                    json!({"event": {"type": "message_stop"}}),
-                ]
-                .into_iter()
-                .map(|line| line["event"].to_string())
-                .collect::<Vec<_>>()
-                .join("\n");
-
-                Ok(http_client::Response::builder()
-                    .status(200)
-                    .body(AsyncBody::from(format!("{response_lines}\n")))?)
-            }
-        });
-        let (provider, model) = cloud_anthropic_test_model(http_client);
-
-        let mut request = compact_test_request();
-        request.max_output_tokens = Some(8192);
-        let result = cx
-            .update(|cx| provider.compact(&model, request, cx))
-            .await
-            .unwrap();
-
-        assert_eq!(
-            result.usage,
-            language_model::TokenUsage {
-                input_tokens: 60_000,
-                output_tokens: 1_000,
-                ..Default::default()
-            }
-        );
-        let language_model::CompactedContext::Summary {
-            content,
-            provider_state,
-        } = result.context
-        else {
-            panic!("expected summary compaction");
-        };
-        assert_eq!(content.as_ref(), "Summary of the conversation.");
-        assert_eq!(
-            anthropic::completion::provider_compaction_encrypted_content(
-                &provider_state.expect("expected opaque provider state"),
-                &ANTHROPIC_PROVIDER_ID,
-            )
-            .unwrap()
-            .as_deref(),
-            Some("opaque-state")
-        );
-
-        let (uri, body) = captured_request.lock().unwrap().take().unwrap();
-        assert_eq!(uri, "http://test.example/completions?");
-        let body = serde_json::from_str::<serde_json::Value>(&body).unwrap();
-        assert_eq!(body["provider"], "anthropic");
-        assert_eq!(body["provider_request"]["max_tokens"], 8192);
-        assert_eq!(
-            body["provider_request"]["context_management"],
-            json!({
-                "edits": [{
-                    "type": "compact_20260112",
-                    "trigger": {
-                        "type": "input_tokens",
-                        "value": anthropic::MIN_COMPACTION_TRIGGER_TOKENS
-                    },
-                    "pause_after_compaction": true
-                }]
-            })
-        );
-        assert!(body["provider_request"]["tools"].is_null());
     }
 
     #[gpui::test]
@@ -2294,14 +1871,14 @@ mod tests {
     }
 
     #[test]
-    fn cloud_anthropic_supports_explicit_compaction_after_minimum_input() {
-        let model = language_model(&cloud_anthropic_test_config());
+    fn cloud_claude_supports_explicit_compaction_after_minimum_input() {
+        let model = language_model(&cloud_claude_test_config());
 
         assert!(model.supports_explicit_compaction);
         assert!(model.supports_explicit_compaction_output_limit);
         assert_eq!(
             model.minimum_explicit_compaction_input_tokens(),
-            Some(anthropic::MIN_COMPACTION_TRIGGER_TOKENS)
+            Some(MIN_COMPACTION_TRIGGER_TOKENS)
         );
     }
 
@@ -2312,7 +1889,7 @@ mod tests {
             PromptCompactionStrategy::PreserveRequestPrefix
         );
         assert_eq!(
-            language_model(&cloud_anthropic_test_config()).prompt_compaction_strategy,
+            language_model(&cloud_claude_test_config()).prompt_compaction_strategy,
             PromptCompactionStrategy::RebuildPrompt
         );
     }
@@ -2322,7 +1899,7 @@ mod tests {
         let listed = language_model(&cloud_test_config());
         let mut provider = test_provider(
             FakeHttpClient::with_404_response(),
-            vec![cloud_test_config(), cloud_anthropic_test_config()],
+            vec![cloud_test_config(), cloud_claude_test_config()],
         );
         assert_eq!(provider.config(&listed).unwrap().id.0.as_ref(), "gpt-5.4");
 
@@ -2336,7 +1913,7 @@ mod tests {
         });
         assert_eq!(provider.config(&listed).unwrap().max_output_tokens, 64_000);
 
-        let unlisted = language_model(&cloud_anthropic_test_config());
+        let unlisted = language_model(&cloud_claude_test_config());
         assert!(matches!(
             provider.config(&unlisted),
             Err(LanguageModelCompletionError::ModelUnavailable { provider, model })
@@ -2346,52 +1923,41 @@ mod tests {
 
     #[gpui::test]
     async fn hosted_input_counts_use_authenticated_count_endpoint(cx: &mut gpui::TestAppContext) {
-        for anthropic in [true, false] {
-            let calls = Arc::new(std::sync::atomic::AtomicUsize::new(0));
-            let http_client = FakeHttpClient::create({
+        let calls = Arc::new(std::sync::atomic::AtomicUsize::new(0));
+        let http_client = FakeHttpClient::create({
+            let calls = calls.clone();
+            move |mut request| {
                 let calls = calls.clone();
-                move |mut request| {
-                    let calls = calls.clone();
-                    async move {
-                        calls.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
-                        assert_eq!(request.uri().path(), "/count_tokens");
-                        assert_eq!(request.headers()["Authorization"], "Bearer test-token");
-                        let mut body = String::new();
-                        request.body_mut().read_to_string(&mut body).await?;
-                        let body: serde_json::Value = serde_json::from_str(&body)?;
-                        let model = if anthropic {
-                            "claude-opus-4-6"
-                        } else {
-                            "gpt-5.4"
-                        };
-                        assert_eq!(body["model"], model);
-                        assert_eq!(body["provider_request"]["model"], model);
-                        assert!(body["provider_request"].to_string().contains("aW1hZ2U="));
-                        Ok(Response::builder()
-                            .status(200)
-                            .body(AsyncBody::from(r#"{"tokens":731}"#))?)
-                    }
+                async move {
+                    calls.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+                    assert_eq!(request.uri().path(), "/count_tokens");
+                    assert_eq!(request.headers()["Authorization"], "Bearer test-token");
+                    let mut body = String::new();
+                    request.body_mut().read_to_string(&mut body).await?;
+                    let body: serde_json::Value = serde_json::from_str(&body)?;
+                    assert_eq!(body["model"], "gpt-5.4");
+                    assert_eq!(body["provider_request"]["model"], "gpt-5.4");
+                    assert!(body["provider_request"].to_string().contains("aW1hZ2U="));
+                    Ok(Response::builder()
+                        .status(200)
+                        .body(AsyncBody::from(r#"{"tokens":731}"#))?)
                 }
-            });
-            let (provider, model) = if anthropic {
-                cloud_anthropic_test_model(http_client)
-            } else {
-                cloud_test_model(http_client)
-            };
-            let mut request = compact_test_request();
-            request.messages[0].content.push(MessageContent::Image(
-                language_model::LanguageModelImage {
-                    source: "aW1hZ2U=".into(),
-                },
-            ));
-            assert_eq!(
-                cx.update(|cx| provider.count_input_tokens(&model, request, cx))
-                    .await
-                    .unwrap(),
-                Some(731)
-            );
-            assert_eq!(calls.load(std::sync::atomic::Ordering::SeqCst), 1);
-        }
+            }
+        });
+        let (provider, model) = cloud_test_model(http_client);
+        let mut request = compact_test_request();
+        request.messages[0].content.push(MessageContent::Image(
+            language_model::LanguageModelImage {
+                source: "aW1hZ2U=".into(),
+            },
+        ));
+        assert_eq!(
+            cx.update(|cx| provider.count_input_tokens(&model, request, cx))
+                .await
+                .unwrap(),
+            Some(731)
+        );
+        assert_eq!(calls.load(std::sync::atomic::Ordering::SeqCst), 1);
     }
 
     #[gpui::test]
@@ -2439,38 +2005,12 @@ mod tests {
         );
     }
 
-    #[test]
-    fn opus_55_hosted_requests_use_adaptive_thinking_with_prefix_binding() -> Result<()> {
-        let mut config = cloud_anthropic_test_config();
-        config.id = cloud_llm_client::LanguageModelId("claude-opus-5-5".into());
-        for effort in [None, Some("high")] {
-            let request = anthropic_request(
-                &config,
-                LanguageModelRequest {
-                    thinking_allowed: true,
-                    thinking_effort: effort.map(str::to_string),
-                    temperature: Some(0.25),
-                    ..Default::default()
-                },
-            )?;
-            let body = serde_json::to_value(request)?;
-            assert_eq!(body["thinking"]["type"], "adaptive");
-            assert_eq!(
-                body["thinking"]["block_binding"]["prefix_mismatch_behavior"],
-                "drop_block"
-            );
-            assert_eq!(body["output_config"]["effort"].as_str(), effort);
-            assert!(body.get("temperature").is_none());
-        }
-        Ok(())
-    }
-
     #[gpui::test]
     async fn retention_consent_gates_counting_compaction_and_generation(
         cx: &mut gpui::TestAppContext,
     ) {
         let calls = Arc::new(std::sync::atomic::AtomicUsize::new(0));
-        let mut config = cloud_anthropic_test_config();
+        let mut config = cloud_test_config();
         config.id = cloud_llm_client::LanguageModelId("claude-fable-5-1".into());
         assert!(language_model(&config).requires_data_retention());
         let (provider, model) = bind_test_model(
@@ -2574,156 +2114,6 @@ mod tests {
         }
     }
 
-    #[gpui::test]
-    async fn hosted_google_requests_summaries_using_catalog_thinking_support(
-        cx: &mut gpui::TestAppContext,
-    ) {
-        let mut config = cloud_test_config();
-        config.provider = cloud_llm_client::LanguageModelProvider::Google;
-        config.id = cloud_llm_client::LanguageModelId("future-google-model".into());
-        config.supports_thinking = true;
-        config.supported_effort_levels = vec![cloud_llm_client::SupportedEffortLevel {
-            name: Arc::from("Medium"),
-            value: Arc::from("medium"),
-            is_default: Some(true),
-            supports_disabling_thinking: None,
-        }];
-        let (provider, model) = bind_test_model(
-            FakeHttpClient::create(|mut request| async move {
-                let mut body = String::new();
-                request.body_mut().read_to_string(&mut body).await?;
-                let body: serde_json::Value = serde_json::from_str(&body)?;
-                assert_eq!(
-                    body["provider_request"]["generationConfig"]["thinkingConfig"],
-                    json!({"thinkingLevel": "MEDIUM", "includeThoughts": true})
-                );
-                let completed = CompletionEvent::Event(json!({
-                    "candidates": [{
-                        "content": {
-                            "role": "model",
-                            "parts": [{"text": "Summary", "thought": true}, {"text": "Answer"}]
-                        },
-                        "finishReason": "STOP"
-                    }]
-                }));
-                let ended = CompletionEvent::<serde_json::Value>::Status(
-                    CompletionRequestStatus::StreamEnded,
-                );
-                Ok(Response::builder()
-                    .status(200)
-                    .header(SERVER_SUPPORTS_STATUS_MESSAGES_HEADER_NAME, "true")
-                    .body(AsyncBody::from(format!(
-                        "{}\n{}\n",
-                        serde_json::to_string(&completed)?,
-                        serde_json::to_string(&ended)?,
-                    )))?)
-            }),
-            config,
-        );
-        let mut request = compact_test_request();
-        request.thinking_allowed = true;
-        request.thinking_effort = Some("medium".into());
-        let mut stream = cx
-            .update(|cx| provider.stream_completion(&model, request, cx))
-            .await
-            .unwrap();
-        let mut summaries = Vec::new();
-        while let Some(event) = stream.next().await {
-            if let LanguageModelCompletionEvent::Thinking { text, .. } = event.unwrap() {
-                summaries.push(text);
-            }
-        }
-        assert_eq!(summaries, ["Summary"]);
-    }
-
-    #[gpui::test]
-    async fn hosted_google_sends_only_effort_levels_the_model_lists(cx: &mut gpui::TestAppContext) {
-        for (listed_efforts, expected_thinking_config) in [
-            (
-                ["low", "medium", "high", "xhigh"].as_slice(),
-                json!({"thinkingLevel": "XHIGH", "includeThoughts": true}),
-            ),
-            (
-                ["low", "medium", "high"].as_slice(),
-                json!({"includeThoughts": true}),
-            ),
-        ] {
-            let thinking_config = Arc::new(Mutex::new(None));
-            let http_client = FakeHttpClient::create({
-                let thinking_config = thinking_config.clone();
-                move |mut request| {
-                    let thinking_config = thinking_config.clone();
-                    async move {
-                        let mut body = String::new();
-                        request.body_mut().read_to_string(&mut body).await?;
-                        let body: serde_json::Value = serde_json::from_str(&body)?;
-                        *thinking_config.lock().unwrap() = Some(
-                            body["provider_request"]["generationConfig"]["thinkingConfig"].clone(),
-                        );
-                        Ok(Response::builder()
-                            .status(200)
-                            .header(SERVER_SUPPORTS_STATUS_MESSAGES_HEADER_NAME, "true")
-                            .body(AsyncBody::from(
-                                json!({"status": "stream_ended"}).to_string(),
-                            ))?)
-                    }
-                }
-            });
-            let mut config = cloud_test_config();
-            config.provider = cloud_llm_client::LanguageModelProvider::Google;
-            config.id = cloud_llm_client::LanguageModelId("future-google-model".into());
-            config.supports_thinking = true;
-            config.supported_effort_levels = listed_efforts
-                .iter()
-                .map(|value| cloud_llm_client::SupportedEffortLevel {
-                    name: Arc::from(*value),
-                    value: Arc::from(*value),
-                    is_default: None,
-                    supports_disabling_thinking: None,
-                })
-                .collect();
-            let (provider, model) = bind_test_model(http_client, config);
-
-            let mut request = compact_test_request();
-            request.thinking_allowed = true;
-            request.thinking_effort = Some("xhigh".into());
-            cx.update(|cx| provider.stream_completion(&model, request, cx))
-                .await
-                .unwrap()
-                .try_collect::<Vec<_>>()
-                .await
-                .unwrap();
-
-            assert_eq!(
-                thinking_config.lock().unwrap().take(),
-                Some(expected_thinking_config),
-                "listed efforts: {listed_efforts:?}"
-            );
-        }
-    }
-
-    fn cloud_google_test_model(
-        events: Vec<serde_json::Value>,
-    ) -> (CloudModelProvider<TestTokenProvider>, LanguageModel) {
-        let body = events
-            .into_iter()
-            .map(|event| format!("{event}\n"))
-            .collect::<String>();
-        let http_client = FakeHttpClient::create(move |_| {
-            let body = body.clone();
-            async move {
-                Ok(Response::builder()
-                    .status(200)
-                    .header(SERVER_SUPPORTS_STATUS_MESSAGES_HEADER_NAME, "true")
-                    .body(AsyncBody::from(body))?)
-            }
-        });
-        let mut config = cloud_test_config();
-        config.provider = cloud_llm_client::LanguageModelProvider::Google;
-        config.id = cloud_llm_client::LanguageModelId(Arc::from("gemini-3.1-pro-preview"));
-        bind_test_model(http_client, config)
-    }
-
     fn compact_test_request() -> LanguageModelRequest {
         LanguageModelRequest {
             thread_id: Some("thread-123".to_string()),
@@ -2736,12 +2126,6 @@ mod tests {
             speed: Some(Speed::Fast),
             ..Default::default()
         }
-    }
-
-    fn cloud_anthropic_test_model(
-        http_client: Arc<HttpClientWithUrl>,
-    ) -> (CloudModelProvider<TestTokenProvider>, LanguageModel) {
-        bind_test_model(http_client, cloud_anthropic_test_config())
     }
 
     fn cloud_test_model(
@@ -2778,7 +2162,7 @@ mod tests {
 
     #[test]
     fn test_disabling_thinking_support_uses_effort_level_override() {
-        let mut config = cloud_anthropic_test_config();
+        let mut config = cloud_claude_test_config();
         config.supports_disabling_thinking = false;
         config.supported_effort_levels = vec![
             cloud_llm_client::SupportedEffortLevel {
@@ -2802,7 +2186,7 @@ mod tests {
         assert!(!model.supports_disabling_thinking_at_effort(Some("unknown")));
     }
 
-    fn cloud_anthropic_test_config() -> cloud_llm_client::LanguageModel {
+    fn cloud_claude_test_config() -> cloud_llm_client::LanguageModel {
         cloud_llm_client::LanguageModel {
             provider: cloud_llm_client::LanguageModelProvider::Anthropic,
             id: cloud_llm_client::LanguageModelId(Arc::from("claude-opus-4-6")),

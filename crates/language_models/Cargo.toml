@@ -17,7 +17,6 @@ test-support = ["dep:cloud_llm_client"]
 
 [dependencies]
 ai_onboarding.workspace = true
-anthropic = { workspace = true, features = ["schemars"] }
 anyhow.workspace = true
 client.workspace = true
 cloud_api_client.workspace = true

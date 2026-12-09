@@ -1999,21 +1999,6 @@
     // 2. Display predictions inline only when holding a modifier key (alt by default).
     //     "mode": "subtle"
     "mode": "eager",
-    // Copilot-specific settings
-    // "copilot": {
-    //   "proxy": "",
-    //   "proxy_no_verify": false,
-    //   "enable_next_edit_suggestions": true,
-    //   // The debounce delay in milliseconds before automatically requesting a prediction.
-    //   // Set to 0 to request predictions immediately.
-    //   "prediction_debounce": 75
-    // },
-    "copilot": {
-      "proxy": null,
-      "proxy_no_verify": null,
-      "enable_next_edit_suggestions": true,
-      "prediction_debounce": 75,
-    },
     "codestral": {
       "api_url": "https://codestral.mistral.ai",
       "model": "codestral-latest",
@@ -2376,7 +2361,7 @@
     "Env": [".env.*"],
   },
   // Settings for which version of Node.js and NPM to use when installing
-  // language servers and Copilot.
+  // language servers.
   //
   // Note: changing this setting currently requires restarting Zed.
   "node": {
@@ -2708,10 +2693,6 @@
       "format_on_save": "on",
       "language_servers": ["zls", "..."],
     },
-  },
-  // Settings shared by Copilot Chat and edit predictions.
-  "copilot": {
-    "enterprise_uri": null,
   },
   // Settings for specific language models.
   // Only the OpenAI-compatible provider is supported. Configure your own

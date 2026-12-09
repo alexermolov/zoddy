@@ -908,11 +908,6 @@ fn update_command_palette_filter(cx: &mut App) {
                     filter.hide_namespace("copilot");
                     filter.hide_action_types(&edit_prediction_actions);
                 }
-                EditPredictionProvider::Copilot => {
-                    filter.show_namespace("edit_prediction");
-                    filter.show_namespace("copilot");
-                    filter.show_action_types(edit_prediction_actions.iter());
-                }
                 EditPredictionProvider::Zed
                 | EditPredictionProvider::Codestral
                 | EditPredictionProvider::Ollama
@@ -1154,9 +1149,7 @@ mod tests {
 
     #[gpui::test]
     fn test_configured_provider_is_used_without_zed_hosted_default(cx: &mut TestAppContext) {
-        use language_model::{
-            LanguageModelProviderName, fake_provider::FakeLanguageModelProvider,
-        };
+        use language_model::{LanguageModelProviderName, fake_provider::FakeLanguageModelProvider};
 
         let provider = Arc::new(FakeLanguageModelProvider::new(
             LanguageModelProviderId("personal".into()),
@@ -1179,7 +1172,9 @@ mod tests {
         cx.read(|cx| {
             let registry = LanguageModelRegistry::read_global(cx);
             assert_eq!(
-                registry.default_model().map(|default_model| default_model.id()),
+                registry
+                    .default_model()
+                    .map(|default_model| default_model.id()),
                 Some(model.id())
             );
             assert_eq!(
@@ -1323,29 +1318,6 @@ mod tests {
             assert!(
                 filter.is_hidden(&zed_actions::assistant::OpenProjectAgentsMdRules),
                 "OpenProjectAgentsMdRules should be hidden when agent is disabled"
-            );
-        });
-
-        // Test EditPredictionProvider
-        // Enable EditPredictionProvider::Copilot
-        cx.update(|cx| {
-            cx.update_global::<SettingsStore, _>(|store, cx| {
-                store.update_user_settings(cx, |s| {
-                    s.project
-                        .all_languages
-                        .edit_predictions
-                        .get_or_insert(Default::default())
-                        .provider = Some(EditPredictionProvider::Copilot);
-                });
-            });
-            update_command_palette_filter(cx);
-        });
-
-        cx.update(|cx| {
-            let filter = CommandPaletteFilter::try_global(cx).unwrap();
-            assert!(
-                !filter.is_hidden(&AcceptEditPrediction),
-                "EditPrediction should be visible when provider is Copilot"
             );
         });
 

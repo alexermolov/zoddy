@@ -414,7 +414,7 @@ impl<'de> Deserialize<'de> for ZedCustomizationsWrapper {
             .transpose()
             .map_err(serde::de::Error::custom)?
             .unwrap_or_default();
-        Ok(ZedCustomizationsWrapper { zoddy })
+        Ok(ZedCustomizationsWrapper { zed: zoddy })
     }
 }
 

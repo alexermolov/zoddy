@@ -84,10 +84,8 @@ pub fn parse_model_catalog(
                 .and_then(|provider| provider.npm.as_deref())
                 .or(provider.npm.as_deref());
             let protocol = match transport? {
-                "@ai-sdk/anthropic" => ApiProtocol::Anthropic,
                 "@ai-sdk/openai" => ApiProtocol::OpenAiResponses,
                 "@ai-sdk/openai-compatible" => ApiProtocol::OpenAiChat,
-                "@ai-sdk/google" => ApiProtocol::Google,
                 _ => return None,
             };
             let reasoning_effort_levels = metadata

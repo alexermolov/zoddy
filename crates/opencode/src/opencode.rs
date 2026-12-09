@@ -3,14 +3,7 @@
 //! This crate describes dynamically discovered OpenCode models and sends requests using
 //! each model's advertised protocol and capabilities.
 
-use anyhow::{Result, anyhow};
-use futures::{AsyncBufReadExt, AsyncReadExt, StreamExt, io::BufReader, stream::BoxStream};
-use http_client::{
-    AsyncBody, CustomHeaders, HttpClient, Method, Request as HttpRequest, RequestBuilderExt,
-};
-use language_model_core::{
-    LanguageModelCompletionError, LanguageModelProviderName, ReasoningEffort,
-};
+use language_model_core::ReasoningEffort;
 use serde::{Deserialize, Serialize};
 
 pub mod catalog;
@@ -22,11 +15,9 @@ pub const OPENCODE_API_URL: &str = "https://opencode.ai/zen";
 #[cfg_attr(feature = "schemars", derive(schemars::JsonSchema))]
 #[serde(rename_all = "snake_case")]
 pub enum ApiProtocol {
-    #[default]
-    Anthropic,
     OpenAiResponses,
+    #[default]
     OpenAiChat,
-    Google,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
@@ -130,65 +121,5 @@ impl Model {
 
     pub fn custom_model_api_url(&self) -> Option<&str> {
         self.custom_model_api_url.as_deref()
-    }
-}
-
-/// Streams Google generate-content responses through OpenCode.
-pub async fn stream_generate_content(
-    client: &dyn HttpClient,
-    api_url: &str,
-    api_key: &str,
-    request: google_ai::GenerateContentRequest,
-    extra_headers: &CustomHeaders,
-) -> Result<
-    BoxStream<'static, Result<google_ai::GenerateContentResponse, LanguageModelCompletionError>>,
-> {
-    let api_key = api_key.trim();
-    let model_id = &request.model.model_id;
-    let uri = format!("{api_url}/v1/models/{model_id}:streamGenerateContent?alt=sse");
-    let request = HttpRequest::builder()
-        .method(Method::POST)
-        .uri(uri)
-        .header("Content-Type", "application/json")
-        .header("Authorization", format!("Bearer {api_key}"))
-        .extra_headers(extra_headers)
-        .body(AsyncBody::from(serde_json::to_string(&request)?))?;
-    let mut response = client.send(request).await?;
-    if response.status().is_success() {
-        let reader = BufReader::new(response.into_body());
-        Ok(reader
-            .lines()
-            .filter_map(|line| async move {
-                match line {
-                    Ok(line) => {
-                        if let Some(line) = line.strip_prefix("data: ") {
-                            match serde_json::from_str(line) {
-                                Ok(response) => Some(Ok(response)),
-                                Err(error) => {
-                                    Some(Err(LanguageModelCompletionError::DeserializeResponse {
-                                        provider: LanguageModelProviderName::new("OpenCode"),
-                                        error,
-                                    }))
-                                }
-                            }
-                        } else {
-                            None
-                        }
-                    }
-                    Err(error) => Some(Err(LanguageModelCompletionError::ApiReadResponseError {
-                        provider: LanguageModelProviderName::new("OpenCode"),
-                        error,
-                    })),
-                }
-            })
-            .boxed())
-    } else {
-        let mut text = String::new();
-        response.body_mut().read_to_string(&mut text).await?;
-        Err(anyhow!(
-            "error during streamGenerateContent via OpenCode, status code: {:?}, body: {}",
-            response.status(),
-            text
-        ))
     }
 }
