@@ -44,6 +44,7 @@ pub(crate) struct ConflictAddon {
 
 struct BufferConflicts {
     block_ids: Vec<(Range<Anchor>, CustomBlockId)>,
+    fallback_block_id: Option<CustomBlockId>,
     conflict_set: Entity<ConflictSet>,
     _subscription: Subscription,
 }
@@ -156,6 +157,7 @@ pub(crate) fn buffer_ranges_updated(
         let subscription = cx.subscribe(&conflict_set, conflicts_updated);
         BufferConflicts {
             block_ids: Vec::new(),
+            fallback_block_id: None,
             conflict_set: conflict_set.clone(),
             _subscription: subscription,
         }
@@ -188,6 +190,9 @@ pub(crate) fn buffers_removed(
     conflict_addon.buffers.retain(|buffer_id, buffer| {
         if removed_buffer_ids.contains(buffer_id) {
             removed_block_ids.extend(buffer.block_ids.iter().map(|(_, block_id)| *block_id));
+            if let Some(id) = buffer.fallback_block_id.take() {
+                removed_block_ids.insert(id);
+            }
             false
         } else {
             true
@@ -272,6 +277,7 @@ fn conflicts_updated(
     cx: &mut Context<Editor>,
 ) {
     let buffer_id = conflict_set.read(cx).snapshot.buffer_id;
+    let has_conflict = conflict_set.read(cx).has_conflict;
     let conflict_set = conflict_set.read(cx).snapshot();
     let snapshot = editor.buffer().read(cx).snapshot(cx);
     let old_range = {
@@ -410,6 +416,10 @@ fn conflicts_updated(
     let Some(conflict_addon) = editor.addon_mut::<ConflictAddon>() else {
         return;
     };
+    let had_fallback = conflict_addon
+        .buffers
+        .get(&buffer_id)
+        .and_then(|b| b.fallback_block_id);
     if let Some((buffer_conflicts, old_range)) =
         conflict_addon.buffers.get_mut(&buffer_id).zip(old_range)
     {
@@ -420,6 +430,42 @@ fn conflicts_updated(
                 .map(|conflict| conflict.range.clone())
                 .zip(new_block_ids),
         );
+    }
+
+    let needs_fallback = conflict_set.conflicts.is_empty() && has_conflict;
+    if !needs_fallback {
+        if let Some(block_id) = had_fallback {
+            editor.remove_blocks(HashSet::from_iter([block_id]), None, cx);
+            if let Some(conflict_addon) = editor.addon_mut::<ConflictAddon>() {
+                if let Some(buffer_conflicts) = conflict_addon.buffers.get_mut(&buffer_id) {
+                    buffer_conflicts.fallback_block_id = None;
+                }
+            }
+        }
+    } else if had_fallback.is_none() {
+        let editor_handle = cx.weak_entity();
+        let anchor = snapshot.anchor_before(MultiBufferOffset(0));
+        let block_ids = editor.insert_blocks(
+            vec![BlockProperties {
+                placement: BlockPlacement::Above(anchor),
+                height: Some(1),
+                style: BlockStyle::Sticky,
+                render: Arc::new({
+                    let editor_handle = editor_handle.clone();
+                    move |cx| render_conflict_fallback(editor_handle.clone(), cx)
+                }),
+                priority: 0,
+            }],
+            None,
+            cx,
+        );
+        if let Some(id) = block_ids.into_iter().next() {
+            if let Some(conflict_addon) = editor.addon_mut::<ConflictAddon>() {
+                if let Some(buffer_conflicts) = conflict_addon.buffers.get_mut(&buffer_id) {
+                    buffer_conflicts.fallback_block_id = Some(id);
+                }
+            }
+        }
     }
 }
 
@@ -837,6 +883,63 @@ fn remove_conflict_block_and_highlights(
     editor.remove_highlighted_rows::<ConflictsOursMarker>(vec![range.clone()], cx);
     editor.remove_highlighted_rows::<ConflictsTheirsMarker>(vec![range], cx);
     editor.remove_blocks(HashSet::from_iter([block_id]), None, cx);
+}
+
+fn render_conflict_fallback(editor: WeakEntity<Editor>, cx: &mut BlockContext) -> AnyElement {
+    h_flex()
+        .id(cx.block_id)
+        .h(cx.line_height)
+        .ml(cx.margins.gutter.width)
+        .gap_1()
+        .bg(cx.theme().colors().editor_background)
+        .child(
+            Label::new("This file still has a merge conflict in Git.")
+                .size(LabelSize::Small)
+                .color(Color::Muted),
+        )
+        .child(
+            Button::new("mark-resolved", "Mark File as Resolved")
+                .label_size(LabelSize::Small)
+                .on_click({
+                    let editor = editor.clone();
+                    move |_, window, cx| mark_file_as_resolved(editor.clone(), window, cx).detach()
+                }),
+        )
+        .into_any()
+}
+
+fn mark_file_as_resolved(
+    editor: WeakEntity<Editor>,
+    window: &mut Window,
+    cx: &mut App,
+) -> Task<()> {
+    window.spawn(cx, async move |cx| {
+        editor
+            .update(cx, |editor, cx| {
+                let multibuffer = editor.buffer().read(cx);
+                if !multibuffer.is_singleton() {
+                    return;
+                }
+                let Some(buffer) = multibuffer.all_buffers().into_iter().next() else {
+                    return;
+                };
+                let buffer_id = buffer.read(cx).remote_id();
+                let Some(project) = editor.project().cloned() else {
+                    return;
+                };
+                let git_store = project.read(cx).git_store().clone();
+                let Some((repo, repo_path)) = git_store
+                    .read(cx)
+                    .repository_and_path_for_buffer_id(buffer_id, cx)
+                else {
+                    return;
+                };
+                repo.update(cx, |repo, cx| {
+                    repo.stage_entries(vec![repo_path], cx).detach();
+                });
+            })
+            .ok();
+    })
 }
 
 pub struct MergeConflictIndicator {
