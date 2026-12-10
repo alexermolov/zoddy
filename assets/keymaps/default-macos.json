@@ -57,6 +57,8 @@
     "bindings": {
       "escape": "editor::Cancel",
       "shift-backspace": "editor::Backspace",
+      "alt-f8": "merge_conflict::NextConflict",
+      "shift-alt-f8": "merge_conflict::PreviousConflict",
       "ctrl-h": "editor::Backspace",
       "backspace": "editor::Backspace",
       "ctrl-d": "editor::Delete",

@@ -138,6 +138,35 @@ impl ConflictRegion {
             buffer.edit(deletions, None, cx);
         });
     }
+
+    /// Remove only the conflict marker lines (`<<<<<<<`, `|||||||`, `=======`,
+    /// `>>>>>>>`) and the base section, keeping the text the user edited on
+    /// both sides.
+    ///
+    /// The marker ranges are derived from the side ranges, which are ordered so
+    /// that these three spans cover exactly the service lines:
+    /// - `range.start..ours.start` — the `<<<<<<<` line;
+    /// - `ours.end..theirs.start` — the `|||||||` line, base section (if any)
+    ///   and the `=======` line;
+    /// - `theirs.end..range.end` — the `>>>>>>>` line.
+    pub fn mark_as_resolved(&self, buffer: Entity<language::Buffer>, cx: &mut App) {
+        let buffer_snapshot = buffer.read(cx).snapshot();
+        let empty = "";
+        let marker_ranges = [
+            self.range.start..self.ours.start,
+            self.ours.end..self.theirs.start,
+            self.theirs.end..self.range.end,
+        ];
+        let mut deletions: Vec<(Range<usize>, &str)> = marker_ranges
+            .into_iter()
+            .map(|range| (range.to_offset(&buffer_snapshot), empty))
+            .collect();
+        deletions.sort_by_key(|(range, _)| range.start);
+
+        buffer.update(cx, |buffer, cx| {
+            buffer.edit(deletions, None, cx);
+        });
+    }
 }
 
 impl ConflictSet {
@@ -254,9 +283,7 @@ impl ConflictSet {
                     ours_branch_name: ours_branch_name
                         .take()
                         .unwrap_or_else(|| SharedString::new_static("HEAD")),
-                    theirs_branch_name: theirs_branch_name
-                        .take()
-                        .unwrap_or_else(|| SharedString::new_static("Origin")),
+                    theirs_branch_name: theirs_branch_name.take().unwrap_or_default(),
                     range,
                     ours,
                     theirs,

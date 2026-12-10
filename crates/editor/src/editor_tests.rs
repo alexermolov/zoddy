@@ -33045,6 +33045,81 @@ async fn test_row_highlights_for_empty_conflict_side_after_edit(
 }
 
 #[gpui::test]
+async fn test_mark_conflict_resolved_keeps_both_sides(cx: &mut TestAppContext) {
+    init_test(cx, |_| {});
+    let mut cx = EditorTestContext::new(cx).await;
+
+    cx.set_state(
+        &r#"
+            ˇbefore
+            <<<<<<< HEAD
+            ours one
+            ||||||| merged common ancestors
+            common
+            =======
+            theirs
+            >>>>>>> branch
+            after
+        "#
+        .unindent(),
+    );
+
+    cx.update_editor(|editor, _, cx| {
+        let buffer = editor.buffer().read(cx).as_singleton().unwrap();
+        let conflicts = {
+            let snapshot = buffer.read(cx).text_snapshot();
+            project::ConflictSet::parse(&snapshot)
+        };
+        assert_eq!(conflicts.conflicts.len(), 1);
+
+        conflicts.conflicts[0].mark_as_resolved(buffer.clone(), cx);
+    });
+
+    // Both user-edited sides survive; only the markers and the base section go.
+    assert_eq!(cx.buffer_text(), "before\nours one\ntheirs\nafter\n");
+
+    // The marked region no longer parses as a conflict.
+    cx.update_editor(|editor, _, cx| {
+        let buffer = editor.buffer().read(cx).as_singleton().unwrap();
+        let snapshot = buffer.read(cx).text_snapshot();
+        assert_eq!(project::ConflictSet::parse(&snapshot).conflicts.len(), 0);
+    });
+}
+
+#[gpui::test]
+async fn test_partial_conflict_resolution(cx: &mut TestAppContext) {
+    init_test(cx, |_| {});
+    let mut cx = EditorTestContext::new(cx).await;
+
+    cx.set_state(
+        &r#"
+            ˇ<<<<<<< HEAD
+            ours one
+            ours two
+            =======
+            theirs
+            >>>>>>> branch
+        "#
+        .unindent(),
+    );
+
+    cx.update_editor(|editor, _, cx| {
+        let buffer = editor.buffer().read(cx).as_singleton().unwrap();
+        let snapshot = buffer.read(cx).text_snapshot();
+        let conflicts = project::ConflictSet::parse(&snapshot);
+        assert_eq!(conflicts.conflicts.len(), 1);
+        let conflict = &conflicts.conflicts[0];
+
+        // Keep only the first line of the ours side, plus the whole theirs side.
+        let partial_ours =
+            snapshot.anchor_after(Point::new(1, 0))..snapshot.anchor_before(Point::new(2, 0));
+        conflict.resolve(buffer.clone(), &[partial_ours, conflict.theirs.clone()], cx);
+    });
+
+    assert_eq!(cx.buffer_text(), "ours one\ntheirs\n");
+}
+
+#[gpui::test]
 async fn test_jumps_unfold_enclosing_sections(cx: &mut TestAppContext) {
     use workspace::item::Item;
 
