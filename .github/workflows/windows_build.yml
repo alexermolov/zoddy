@@ -7,10 +7,13 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: "Tag to publish the release under. Defaults to `zoddy-v<version>` from Cargo.toml."
-        required: false
+        description: Tag to publish the release under. Defaults to `zoddy-v<version>` from Cargo.toml.
         type: string
-        default: ""
+        default: ''
+      channel:
+        description: 'Release channel to build for. One of: stable, preview, nightly, dev.'
+        type: string
+        default: stable
 permissions:
   contents: read
 jobs:
@@ -19,17 +22,36 @@ jobs:
     permissions:
       contents: write
     steps:
-    - name: windows_build::checkout_repo
+    - name: steps::checkout_repo
       uses: actions/checkout@93cb6efe18208431cddfb8368fd83d5badbf9bfd
       with:
         clean: false
     - name: windows_build::setup_rust
-      run: |-
+      run: |
         ./script/install-rustup.ps1
         $cargoBin = Join-Path $env:USERPROFILE ".cargo\bin"
         [System.IO.File]::AppendAllText($env:GITHUB_PATH, "$cargoBin`n")
         & "$cargoBin\rustup.exe" toolchain install
       shell: pwsh
+    - name: windows_build::set_release_channel
+      run: |
+        $ErrorActionPreference = "Stop"
+
+        $channel = $env:CHANNEL
+        if ([string]::IsNullOrWhiteSpace($channel)) {
+            $channel = (Get-Content "crates/zed/RELEASE_CHANNEL").Trim()
+        }
+
+        $allowed = @("dev", "nightly", "preview", "stable")
+        if ($channel -notin $allowed) {
+            throw "Invalid release channel '$channel'. Expected one of: $($allowed -join ', ')"
+        }
+
+        Write-Host "Building for release channel: $channel"
+        Set-Content -Path "crates/zed/RELEASE_CHANNEL" -Value $channel
+      shell: pwsh
+      env:
+        CHANNEL: ${{ inputs.channel }}
     - name: windows_build::bundle_installer
       run: script/bundle-windows.ps1 -Architecture x86_64
       shell: pwsh
@@ -40,13 +62,13 @@ jobs:
         path: target/zoddy-x86_64.exe
         if-no-files-found: error
     - name: windows_build::create_release
-      run: |-
+      run: |
         # Use explicit exit-code handling instead of turning failed native
         # commands into terminating errors, so `gh release view` can be used
         # to detect whether the release already exists.
         $PSNativeCommandUseErrorActionPreference = $false
 
-        $tag = "${{ inputs.tag }}"
+        $tag = $env:RELEASE_TAG
         if ([string]::IsNullOrWhiteSpace($tag)) {
             $version = (cargo metadata --no-deps --offline --format-version 1 | ConvertFrom-Json).packages |
                 Where-Object { $_.name -eq "zoddy" } |
@@ -72,3 +94,7 @@ jobs:
       shell: pwsh
       env:
         GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        RELEASE_TAG: ${{ inputs.tag }}
+defaults:
+  run:
+    shell: bash -euxo pipefail {0}
