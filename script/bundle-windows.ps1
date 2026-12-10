@@ -269,7 +269,7 @@ function BuildInstaller {
             $appIconName = "app-icon"
             $appName = "Zoddy"
             $appDisplayName = "Zoddy"
-            $appSetupName = "Zed-$Architecture"
+            $appSetupName = "Zoddy-$Architecture"
             # The mutex name here should match the mutex name in crates\zed\src\zed\windows_only_instance.rs
             $appMutex = "Zoddy-Stable-Instance-Mutex"
             $appExeName = "Zoddy"
@@ -283,7 +283,7 @@ function BuildInstaller {
             $appIconName = "app-icon-preview"
             $appName = "Zoddy Preview"
             $appDisplayName = "Zoddy Preview"
-            $appSetupName = "Zed-$Architecture"
+            $appSetupName = "Zoddy-$Architecture"
             # The mutex name here should match the mutex name in crates\zed\src\zed\windows_only_instance.rs
             $appMutex = "Zoddy-Preview-Instance-Mutex"
             $appExeName = "Zoddy"
@@ -297,7 +297,7 @@ function BuildInstaller {
             $appIconName = "app-icon-nightly"
             $appName = "Zoddy Nightly"
             $appDisplayName = "Zoddy Nightly"
-            $appSetupName = "Zed-$Architecture"
+            $appSetupName = "Zoddy-$Architecture"
             # The mutex name here should match the mutex name in crates\zed\src\zed\windows_only_instance.rs
             $appMutex = "Zoddy-Nightly-Instance-Mutex"
             $appExeName = "Zoddy"
@@ -311,7 +311,7 @@ function BuildInstaller {
             $appIconName = "app-icon-dev"
             $appName = "Zoddy Dev"
             $appDisplayName = "Zoddy Dev"
-            $appSetupName = "Zed-$Architecture"
+            $appSetupName = "Zoddy-$Architecture"
             # The mutex name here should match the mutex name in crates\zed\src\zed\windows_only_instance.rs
             $appMutex = "Zoddy-Dev-Instance-Mutex"
             $appExeName = "Zoddy"
@@ -405,7 +405,7 @@ if ($buildSuccess) {
     Write-Output "Build successful"
     if ($Install) {
         Write-Output "Installing Zoddy..."
-        Start-Process -FilePath "$env:ZODDY_WORKSPACE/target/Zed-$Architecture.exe"
+        Start-Process -FilePath "$env:ZODDY_WORKSPACE/target/Zoddy-$Architecture.exe"
     }
     exit 0
 }

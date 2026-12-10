@@ -4,14 +4,22 @@ name: windows_build
 env:
   CARGO_TERM_COLOR: always
 on:
-  workflow_dispatch: {}
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Tag to publish the release under. Defaults to `zoddy-v<version>` from Cargo.toml."
+        required: false
+        type: string
+        default: ""
 permissions:
   contents: read
 jobs:
   windows_build:
     runs-on: windows-2022
+    permissions:
+      contents: write
     steps:
-    - name: steps::checkout_repo
+    - name: windows_build::checkout_repo
       uses: actions/checkout@93cb6efe18208431cddfb8368fd83d5badbf9bfd
       with:
         clean: false
@@ -31,3 +39,36 @@ jobs:
         name: zoddy-windows-x86_64
         path: target/zoddy-x86_64.exe
         if-no-files-found: error
+    - name: windows_build::create_release
+      run: |-
+        # Use explicit exit-code handling instead of turning failed native
+        # commands into terminating errors, so `gh release view` can be used
+        # to detect whether the release already exists.
+        $PSNativeCommandUseErrorActionPreference = $false
+
+        $tag = "${{ inputs.tag }}"
+        if ([string]::IsNullOrWhiteSpace($tag)) {
+            $version = (cargo metadata --no-deps --offline --format-version 1 | ConvertFrom-Json).packages |
+                Where-Object { $_.name -eq "zoddy" } |
+                Select-Object -ExpandProperty version
+            $tag = "zoddy-v$version"
+        }
+
+        $installer = "target/zoddy-x86_64.exe"
+        Write-Host "Publishing release: $tag"
+
+        gh release view $tag *> $null
+        if ($LASTEXITCODE -eq 0) {
+            Write-Host "Release $tag already exists; uploading installer."
+            gh release upload $tag $installer --clobber
+        } else {
+            Write-Host "Creating release $tag."
+            gh release create $tag $installer --title $tag --generate-notes
+        }
+
+        if ($LASTEXITCODE -ne 0) {
+            throw "gh release failed with exit code $LASTEXITCODE"
+        }
+      shell: pwsh
+      env:
+        GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
