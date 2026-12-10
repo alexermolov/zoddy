@@ -1,6 +1,4 @@
 use gpui::App;
-use regex::Regex;
-use std::sync::LazyLock;
 
 /// Returns the OS name, including the display server the platform connected to.
 #[cfg_attr(

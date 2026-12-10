@@ -25,7 +25,6 @@ pub mod private {
 
 use gpui::{App, Global};
 
-use crate as settings;
 use std::env;
 use std::{borrow::Cow, fmt, str};
 use util::asset_str;
