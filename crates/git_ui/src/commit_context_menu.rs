@@ -1,4 +1,5 @@
 use crate::{commit_view::CommitView, create_tag_at_commit};
+use anyhow::anyhow;
 use git::Oid;
 use gpui::{
     Action, ClipboardItem, Entity, FocusHandle, KeyContext, SharedString, WeakEntity, Window,
@@ -10,6 +11,7 @@ use task::{TaskContext, TaskVariables, VariableName};
 use ui::{Color, ContextMenu, ContextMenuEntry, IconName, IconPosition, prelude::*};
 use util::ResultExt as _;
 use workspace::Workspace;
+use git_ui_core::notifications::show_error_toast;
 
 actions!(
     git_graph,
@@ -159,6 +161,46 @@ pub(crate) fn commit_context_menu(
                         cx,
                     );
                 })
+            })
+            .entry("Cherry Pick", None, {
+                let repository = repository.clone();
+                let workspace = workspace.clone();
+                move |_window, cx| {
+                    let Some(repository) = repository.as_ref().and_then(WeakEntity::upgrade) else {
+                        return;
+                    };
+                    let Some(workspace) = workspace.upgrade() else {
+                        return;
+                    };
+                    let result = repository.update(cx, |repo, cx| {
+                        repo.cherry_pick(sha.to_string(), cx)
+                    });
+                    cx.spawn(async move |cx| {
+                        match result.await {
+                            Ok(Ok(())) => {}
+                            Ok(Err(error)) => {
+                                cx.update(|cx| {
+                                    show_error_toast(
+                                        workspace,
+                                        "cherry-pick",
+                                        error,
+                                        cx,
+                                    );
+                                });
+                            }
+                            Err(_canceled) => {
+                                cx.update(|cx| {
+                                    show_error_toast(
+                                        workspace,
+                                        "cherry-pick",
+                                        anyhow!("Operation was canceled"),
+                                        cx,
+                                    );
+                                });
+                            }
+                        }
+                    }).detach();
+                }
             })
             .map(|mut menu| {
                 menu = menu.separator().header("Custom Commands");
