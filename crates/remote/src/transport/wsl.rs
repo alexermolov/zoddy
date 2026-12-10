@@ -131,8 +131,8 @@ impl WslRemoteConnection {
         parse_platform(&output)
     }
 
-    /// Best-effort detection of the remote OS version for telemetry. Failures
-    /// result in `None` rather than failing the connection.
+    /// Best-effort detection of the remote OS version. Failures result in
+    /// `None` rather than failing the connection.
     async fn detect_os_version(&self) -> Option<String> {
         let (program, args) = super::os_version_command(self.platform.os);
         let program = self.shell_kind.prepend_command_prefix(program);

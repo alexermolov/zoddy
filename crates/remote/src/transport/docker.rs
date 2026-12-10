@@ -201,7 +201,7 @@ impl DockerExecConnection {
         parse_platform(&uname)
     }
 
-    /// Best-effort detection of the container's OS version for telemetry.
+    /// Best-effort detection of the container's OS version.
     async fn discover_os_version(&self, os: RemoteOs) -> Option<String> {
         let (program, args) = super::os_version_command(os);
         match self
