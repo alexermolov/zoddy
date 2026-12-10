@@ -669,6 +669,107 @@ impl Render for CreateTagModal {
     }
 }
 
+struct CreateBranchAtCommitModal {
+    commit: Oid,
+    editor: Entity<Editor>,
+    repo: Entity<Repository>,
+    workspace: WeakEntity<Workspace>,
+}
+
+impl CreateBranchAtCommitModal {
+    fn new(
+        commit: Oid,
+        repo: Entity<Repository>,
+        workspace: WeakEntity<Workspace>,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> Self {
+        let editor = cx.new(|cx| {
+            let mut editor = Editor::single_line(window, cx);
+            editor.set_placeholder_text("Branch name", window, cx);
+            editor
+        });
+        Self {
+            commit,
+            editor,
+            repo,
+            workspace,
+        }
+    }
+
+    fn cancel(&mut self, _: &Cancel, _window: &mut Window, cx: &mut Context<Self>) {
+        cx.emit(DismissEvent);
+    }
+
+    fn confirm(&mut self, _: &Confirm, window: &mut Window, cx: &mut Context<Self>) {
+        let branch_name = normalize_branch_name(&self.editor.read(cx).text(cx));
+        if branch_name.is_empty() {
+            cx.emit(DismissEvent);
+            return;
+        }
+
+        let repo = self.repo.clone();
+        let commit = self.commit.to_string();
+        let workspace = self.workspace.clone();
+        cx.spawn(async move |_, cx| {
+            repo.update(cx, |repo, _| {
+                repo.create_branch(branch_name.clone(), Some(commit.clone()))
+            })
+            .await??;
+
+            workspace
+                .update(cx, |workspace, cx| {
+                    let toast = StatusToast::new(
+                        format!("Created branch \"{branch_name}\""),
+                        cx,
+                        |this, _| this,
+                    );
+                    workspace.toggle_status_toast(toast, cx);
+                })
+                .log_err();
+            Ok(())
+        })
+        .detach_and_prompt_err("Failed to create branch", window, cx, |error, _, _| {
+            Some(error.to_string())
+        });
+        cx.emit(DismissEvent);
+    }
+}
+
+impl EventEmitter<DismissEvent> for CreateBranchAtCommitModal {}
+impl ModalView for CreateBranchAtCommitModal {}
+impl Focusable for CreateBranchAtCommitModal {
+    fn focus_handle(&self, cx: &App) -> FocusHandle {
+        self.editor.focus_handle(cx)
+    }
+}
+
+impl Render for CreateBranchAtCommitModal {
+    fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        let short_sha = self.commit.display_short();
+        v_flex()
+            .key_context("CreateBranchAtCommitModal")
+            .on_action(cx.listener(Self::cancel))
+            .on_action(cx.listener(Self::confirm))
+            .elevation_2(cx)
+            .w(rems(34.))
+            .child(
+                h_flex()
+                    .px_3()
+                    .pt_2()
+                    .pb_1()
+                    .w_full()
+                    .gap_1p5()
+                    .child(Icon::new(IconName::GitBranch).size(IconSize::XSmall))
+                    .child(
+                        Headline::new(format!("Create Branch at {short_sha}"))
+                            .size(HeadlineSize::XSmall),
+                    ),
+            )
+            .child(div().px_3().pb_3().w_full().child(self.editor.clone()))
+    }
+}
+
 fn rename_current_branch(
     workspace: &mut Workspace,
     window: &mut Window,
@@ -723,6 +824,19 @@ pub(crate) fn create_tag_at_commit(
     let workspace_handle = cx.weak_entity();
     workspace.toggle_modal(window, cx, |window, cx| {
         CreateTagModal::new(commit, at_head, repo, workspace_handle, window, cx)
+    });
+}
+
+pub(crate) fn create_branch_at_commit(
+    commit: Oid,
+    repo: Entity<Repository>,
+    workspace: &mut Workspace,
+    window: &mut Window,
+    cx: &mut Context<Workspace>,
+) {
+    let workspace_handle = cx.weak_entity();
+    workspace.toggle_modal(window, cx, |window, cx| {
+        CreateBranchAtCommitModal::new(commit, repo, workspace_handle, window, cx)
     });
 }
 

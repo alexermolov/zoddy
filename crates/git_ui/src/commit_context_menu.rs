@@ -1,4 +1,4 @@
-use crate::{commit_view::CommitView, create_tag_at_commit};
+use crate::{commit_view::CommitView, create_branch_at_commit, create_tag_at_commit};
 use anyhow::anyhow;
 use git::Oid;
 use gpui::{
@@ -148,6 +148,20 @@ pub(crate) fn commit_context_menu(
                     workspace
                         .update(cx, |workspace, cx| {
                             create_tag_at_commit(sha, false, repository, workspace, window, cx);
+                        })
+                        .log_err();
+                }
+            })
+            .entry("Create Branch…", None, {
+                let repository = repository.clone();
+                let workspace = workspace.clone();
+                move |window, cx| {
+                    let Some(repository) = repository.as_ref().and_then(WeakEntity::upgrade) else {
+                        return;
+                    };
+                    workspace
+                        .update(cx, |workspace, cx| {
+                            create_branch_at_commit(sha, repository, workspace, window, cx);
                         })
                         .log_err();
                 }
