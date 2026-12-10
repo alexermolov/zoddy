@@ -71,22 +71,17 @@ pub fn register_editor(editor: &mut Editor, buffer: Entity<MultiBuffer>, cx: &mu
         let editor_handle = cx.weak_entity();
         let next = editor.register_action({
             let editor_handle = editor_handle.clone();
-            move |_: &merge_conflict::NextConflict, window, cx| {
+            move |_: &NextConflict, window, cx| {
                 if let Some(editor) = editor_handle.upgrade() {
-                    editor
-                        .update(cx, |editor, cx| move_to_conflict(editor, true, window, cx))
-                        .ok();
+                    editor.update(cx, |editor, cx| move_to_conflict(editor, true, window, cx));
                 }
             }
         });
-        let previous =
-            editor.register_action(move |_: &merge_conflict::PreviousConflict, window, cx| {
-                if let Some(editor) = editor_handle.upgrade() {
-                    editor
-                        .update(cx, |editor, cx| move_to_conflict(editor, false, window, cx))
-                        .ok();
-                }
-            });
+        let previous = editor.register_action(move |_: &PreviousConflict, window, cx| {
+            if let Some(editor) = editor_handle.upgrade() {
+                editor.update(cx, |editor, cx| move_to_conflict(editor, false, window, cx));
+            }
+        });
         vec![next, previous]
     };
 
@@ -278,8 +273,7 @@ fn conflicts_updated(
 ) {
     let buffer_id = conflict_set.read(cx).snapshot.buffer_id;
     let conflict_set = conflict_set.read(cx).snapshot();
-    let multibuffer = editor.buffer().read(cx);
-    let snapshot = multibuffer.snapshot(cx);
+    let snapshot = editor.buffer().read(cx).snapshot(cx);
     let old_range = {
         let Some(conflict_addon) = editor.addon_mut::<ConflictAddon>() else {
             return;
@@ -375,7 +369,9 @@ fn conflicts_updated(
         if let Some(anchor) = block_anchor {
             let editor_handle = editor_handle.clone();
             let conflict_index = event.new_range.start + index_in_buffer;
-            let preview = multibuffer
+            let preview = editor
+                .buffer()
+                .read(cx)
                 .buffer(conflict.ours.end.buffer_id)
                 .map(|buffer| {
                     let buffer_snapshot = buffer.read(cx).snapshot();

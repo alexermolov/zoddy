@@ -7635,7 +7635,7 @@ impl Sidebar {
             KeyBinding::for_action(&workspace::Open::default(), cx),
         )
         .on_open_project(|_, window, cx| {
-            let side = match AgentSettings::get_global(cx).sidebar_side() {
+            let _side = match AgentSettings::get_global(cx).sidebar_side() {
                 SidebarSide::Left => "left",
                 SidebarSide::Right => "right",
             };
@@ -7859,11 +7859,10 @@ impl Sidebar {
 
     fn show_thread_import_modal(
         &mut self,
-        source: &'static str,
+        _source: &'static str,
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
-
         let Some(active_workspace) = self.active_workspace(cx) else {
             return;
         };
@@ -7995,7 +7994,7 @@ impl Sidebar {
     }
 
     fn show_archive(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        let side = match self.side(cx) {
+        let _side = match self.side(cx) {
             SidebarSide::Left => "left",
             SidebarSide::Right => "right",
         };
