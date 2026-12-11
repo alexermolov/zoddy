@@ -124,15 +124,9 @@ fn render_settings_audio_device_dropdown<T: AsRef<Option<String>> + From<Option<
         is_input,
         move |device_id, window, cx| {
             let value: Option<T> = device_id.map(|id| T::from(Some(id.to_string())));
-            update_settings_file(
-                file.clone(),
-                field.json_path,
-                window,
-                cx,
-                move |settings, app| {
-                    (field.write)(settings, value, app);
-                },
-            )
+            update_settings_file(file.clone(), window, cx, move |settings, app| {
+                (field.write)(settings, value, app);
+            })
             .log_err();
         },
         Some(SharedString::new_static(title)),

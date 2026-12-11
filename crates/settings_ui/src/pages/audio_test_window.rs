@@ -162,7 +162,6 @@ impl Render for AudioTestWindow {
                         device_id.map(|id| AudioInputDeviceName(Some(id.to_string())));
                     update_settings_file(
                         SettingsUiFile::User,
-                        Some("audio.experimental.input_audio_device"),
                         window,
                         cx,
                         move |settings, _cx| {
@@ -193,7 +192,6 @@ impl Render for AudioTestWindow {
                     device_id.map(|id| AudioOutputDeviceName(Some(id.to_string())));
                 update_settings_file(
                     SettingsUiFile::User,
-                    Some("audio.experimental.output_audio_device"),
                     window,
                     cx,
                     move |settings, _cx| {

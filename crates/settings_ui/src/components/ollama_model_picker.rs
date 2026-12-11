@@ -249,19 +249,13 @@ pub fn render_ollama_model_picker(
                     current_value,
                     api_url,
                     move |model_name, window, cx| {
-                        update_settings_file(
-                            file.clone(),
-                            field.json_path,
-                            window,
-                            cx,
-                            move |settings, app| {
-                                (field.write)(
-                                    settings,
-                                    Some(settings::OllamaModelName(model_name.to_string())),
-                                    app,
-                                );
-                            },
-                        )
+                        update_settings_file(file.clone(), window, cx, move |settings, app| {
+                            (field.write)(
+                                settings,
+                                Some(settings::OllamaModelName(model_name.to_string())),
+                                app,
+                            );
+                        })
                         .log_err();
                     },
                     cx,

@@ -1,7 +1,6 @@
 use crate::components::KernelListItem;
 use crate::setup_editor_session_actions;
 use crate::{
-    KernelStatus,
     kernels::{
         Kernel, KernelSession, KernelSpecification, NativeRunningKernel, RemoteRunningKernel,
         SshRunningKernel, WslRunningKernel,
@@ -266,7 +265,6 @@ impl Session {
     }
 
     fn start_kernel(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        let kernel_language = self.kernel_specification.language();
         let entity_id = self.editor.entity_id();
 
         // For WSL Remote kernels, use project root instead of potentially temporary working directory
@@ -296,7 +294,6 @@ impl Session {
                 .and_then(|editor| editor.read(cx).working_directory(cx))
                 .unwrap_or_else(temp_dir)
         };
-
 
         let session_view = cx.entity();
 
@@ -817,10 +814,6 @@ impl Session {
             cx.emit(SessionEvent::Shutdown(self.editor.clone()));
         }
 
-        let kernel_status = KernelStatus::from(&kernel).to_string();
-        let kernel_language = self.kernel_specification.language();
-
-
         self.kernel = kernel;
     }
 
@@ -973,7 +966,6 @@ impl KernelSession for Session {
         match &message.content {
             JupyterMessageContent::Status(status) => {
                 self.kernel.set_execution_state(&status.execution_state);
-
 
                 cx.notify();
             }
