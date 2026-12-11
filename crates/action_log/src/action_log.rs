@@ -3,9 +3,7 @@ use buffer_diff::BufferDiff;
 use collections::{BTreeMap, HashMap};
 use fs::MTime;
 use futures::{FutureExt, StreamExt, channel::mpsc};
-use gpui::{
-    App, AppContext, AsyncApp, Context, Entity, SharedString, Subscription, Task, WeakEntity,
-};
+use gpui::{App, AppContext, AsyncApp, Context, Entity, Subscription, Task, WeakEntity};
 use language::{Anchor, Buffer, BufferEvent, Point, ToOffset, ToPoint};
 use project::{Project, ProjectItem, lsp_store::OpenLspBufferHandle};
 use std::{
@@ -877,12 +875,9 @@ impl ActionLog {
         (task, undo_info)
     }
 
-    pub fn keep_all_edits(
-        &mut self,
-        cx: &mut Context<Self>,
-    ) {
-        self.tracked_buffers.retain(|buffer, tracked_buffer| {
-            match tracked_buffer.status {
+    pub fn keep_all_edits(&mut self, cx: &mut Context<Self>) {
+        self.tracked_buffers
+            .retain(|_buffer, tracked_buffer| match tracked_buffer.status {
                 TrackedBufferStatus::Deleted => false,
                 _ => {
                     if let TrackedBufferStatus::Created { .. } = &mut tracked_buffer.status {
@@ -893,16 +888,12 @@ impl ActionLog {
                     tracked_buffer.schedule_diff_update(ChangeAuthor::User, cx);
                     true
                 }
-            }
-        });
+            });
 
         cx.notify();
     }
 
-    pub fn reject_all_edits(
-        &mut self,
-        cx: &mut Context<Self>,
-    ) -> Task<()> {
+    pub fn reject_all_edits(&mut self, cx: &mut Context<Self>) -> Task<()> {
         // Clear any previous undo state before starting a new reject operation
         self.last_reject_undo = None;
 
@@ -2063,8 +2054,7 @@ mod tests {
             let range_2 = buffer.read(cx).anchor_before(Point::new(5, 0))
                 ..buffer.read(cx).anchor_before(Point::new(5, 3));
 
-            let (task, _) =
-                log.reject_edits_in_ranges(buffer.clone(), vec![range_1, range_2], cx);
+            let (task, _) = log.reject_edits_in_ranges(buffer.clone(), vec![range_1, range_2], cx);
             task.detach();
             assert_eq!(
                 buffer.read_with(cx, |buffer, _| buffer.text()),

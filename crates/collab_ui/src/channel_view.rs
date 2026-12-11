@@ -1,5 +1,4 @@
 use anyhow::Result;
-use call::ActiveCall;
 use channel::{Channel, ChannelBuffer, ChannelBufferEvent, ChannelStore};
 use client::{
     ChannelId, Collaborator, ParticipantIndex,

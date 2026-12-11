@@ -4,7 +4,7 @@ use std::{
     ops::{Not as _, Range},
     rc::Rc,
     sync::Arc,
-    time::{Duration, Instant},
+    time::Instant,
 };
 
 mod action_completion_provider;

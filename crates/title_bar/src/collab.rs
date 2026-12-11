@@ -83,15 +83,7 @@ pub fn toggle_screen_sharing(
 pub fn toggle_mute(cx: &mut App) {
     let call = ActiveCall::global(cx).read(cx);
     if let Some(room) = call.room().cloned() {
-        room.update(cx, |room, cx| {
-            let operation = if room.is_muted() {
-                "Microphone Enabled"
-            } else {
-                "Microphone Disabled"
-            };
-
-            room.toggle_mute(cx)
-        });
+        room.update(cx, |room, cx| room.toggle_mute(cx));
     }
 }
 

@@ -6,8 +6,7 @@ use gpui::{
     HighlightStyle, Hitbox, Hsla, InputHandler, InteractiveElement, Interactivity, IntoElement,
     LayoutId, Length, ModifiersChangedEvent, MouseButton, MouseMoveEvent, Pixels,
     Point as GpuiPoint, StatefulInteractiveElement, StrikethroughStyle, Styled, TextRun, TextStyle,
-    UTF16Selection, UnderlineStyle, WeakEntity, WhiteSpace, Window, div, fill, point, px, relative,
-    size,
+    UTF16Selection, UnderlineStyle, WhiteSpace, Window, div, fill, point, px, relative, size,
 };
 use itertools::Itertools;
 use language::CursorShape as EditorCursorShape;
@@ -24,7 +23,6 @@ use theme_settings::ThemeSettings;
 use ui::utils::ensure_minimum_contrast;
 use ui::{ParentElement, Tooltip};
 use util::ResultExt;
-use workspace::Workspace;
 
 use std::mem;
 use std::{fmt::Debug, rc::Rc};
@@ -394,7 +392,6 @@ fn merge_background_regions(regions: Vec<BackgroundRegion>) -> Vec<BackgroundReg
 pub struct TerminalElement {
     terminal: Entity<Terminal>,
     terminal_view: Entity<TerminalView>,
-    workspace: WeakEntity<Workspace>,
     focus: FocusHandle,
     focused: bool,
     cursor_visible: bool,
@@ -415,7 +412,6 @@ impl TerminalElement {
     pub fn new(
         terminal: Entity<Terminal>,
         terminal_view: Entity<TerminalView>,
-        workspace: WeakEntity<Workspace>,
         focus: FocusHandle,
         focused: bool,
         cursor_visible: bool,
@@ -425,7 +421,6 @@ impl TerminalElement {
         TerminalElement {
             terminal,
             terminal_view,
-            workspace,
             focused,
             focus: focus.clone(),
             cursor_visible,
@@ -1620,7 +1615,6 @@ impl Element for TerminalElement {
             let terminal_input_handler = TerminalInputHandler {
                 terminal_view: self.terminal_view.clone(),
                 cursor_bounds: layout.ime_cursor_bounds.map(|bounds| bounds + origin),
-                workspace: self.workspace.clone(),
             };
 
             self.register_mouse_listeners(
@@ -1779,7 +1773,6 @@ impl Element for TerminalElement {
 
 struct TerminalInputHandler {
     terminal_view: Entity<TerminalView>,
-    workspace: WeakEntity<Workspace>,
     cursor_bounds: Option<Bounds<Pixels>>,
 }
 
@@ -2021,7 +2014,7 @@ mod tests {
 
     #[gpui::test]
     async fn terminal_input_handler_respects_read_only_mode(cx: &mut TestAppContext) {
-        let (project, workspace, window_handle) = crate::tests::init_test_with_window(cx).await;
+        let (project, _workspace, window_handle) = crate::tests::init_test_with_window(cx).await;
         for read_only in [false, true] {
             let (_pane, terminal, terminal_view) = crate::tests::add_display_only_terminal(
                 &project,
@@ -2035,7 +2028,6 @@ mod tests {
                 .update(cx, |_multi_workspace, window, cx| {
                     let mut input_handler = TerminalInputHandler {
                         terminal_view,
-                        workspace: workspace.downgrade(),
                         cursor_bounds: None,
                     };
 

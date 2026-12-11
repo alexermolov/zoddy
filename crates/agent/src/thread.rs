@@ -1970,7 +1970,7 @@ impl Thread {
     /// A field added here must also go in `StreamingSaveKey`, unless saving it
     /// can wait until the response finishes streaming.
     pub fn to_db(&self, _cx: &App) -> Task<DbThread> {
-        let mut thread = DbThread {
+        let thread = DbThread {
             title: self.title().unwrap_or_default(),
             messages: self.messages.clone(),
             updated_at: self.updated_at,

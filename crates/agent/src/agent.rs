@@ -3675,9 +3675,6 @@ impl NativeThreadEnvironment {
             })
             .context("Parent thread no longer exists")?;
 
-        let depth = current_depth + 1;
-
-
         self.prompt_subagent(session_id, subagent_thread, acp_thread)
     }
 
@@ -3697,11 +3694,6 @@ impl NativeThreadEnvironment {
                 .ok_or_else(|| anyhow!("Subagent session {session_id} was released"))?;
             anyhow::Ok((session.thread.clone(), acp_thread))
         })??;
-
-        let depth = subagent_thread.read(cx).depth();
-
-        if let Some(parent_thread_entity) = self.thread.upgrade() {
-        }
 
         self.prompt_subagent(session_id, subagent_thread, acp_thread)
     }
