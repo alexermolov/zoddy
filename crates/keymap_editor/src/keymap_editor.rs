@@ -20,7 +20,7 @@ use gpui::{
     FocusHandle, Focusable, Global, IsZero,
     KeyBindingContextPredicate::{And, Descendant, Equal, Identifier, Not, NotEqual, Or},
     KeyContext, KeybindingKeystroke, MouseButton, PlatformKeyboardMapper, Point, ScrollEvent,
-    ScrollStrategy, Stateful, StyledText, Subscription, Task, TextStyleRefinement, WeakEntity,
+    ScrollStrategy, Stateful, StyledText, Subscription, TextStyleRefinement, WeakEntity,
     actions, anchored, deferred, div,
 };
 use language::{Language, LanguageConfig, ToOffset as _};
@@ -1316,17 +1316,17 @@ impl KeymapEditor {
         let keybind = keybind.clone();
         let keymap_editor = cx.entity();
 
-        let keystroke = keybind.keystroke_text().cloned().unwrap_or_default();
-        let arguments = keybind
+        let _keystroke = keybind.keystroke_text().cloned().unwrap_or_default();
+        let _arguments = keybind
             .action()
             .arguments
             .as_ref()
             .map(|arguments| arguments.text.clone());
-        let context = keybind
+        let _context = keybind
             .context()
             .map(|context| context.local_str().unwrap_or("global"));
-        let action = keybind.action().name;
-        let source = keybind.keybind_source().map(|source| source.name());
+        let _action = keybind.action().name;
+        let _source = keybind.keybind_source().map(|source| source.name());
 
 
         let temp_dir = self.action_args_temp_dir.as_ref().map(|dir| dir.path());

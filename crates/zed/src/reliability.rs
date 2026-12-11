@@ -1,4 +1,4 @@
-use gpui::{App, AppContext, Entity, TaskExt, WeakEntity};
+use gpui::{App, AppContext, Entity, WeakEntity};
 use project::{Project, worktree_store::WorktreeStoreDiagnostics};
 use smol::stream::StreamExt;
 use std::{
@@ -20,7 +20,7 @@ pub fn init(workspace_store: Entity<WorkspaceStore>, cx: &mut App) {
     let projects = ProjectRegistry::default();
     start_memory_usage_logging(workspace_store, projects.clone(), cx);
 
-    cx.observe_new(move |project: &mut Project, _, cx| {
+    cx.observe_new(move |_project: &mut Project, _, cx| {
         projects.borrow_mut().push(cx.weak_entity());
     })
     .detach();

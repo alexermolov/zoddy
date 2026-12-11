@@ -214,7 +214,7 @@ impl Onboarding {
             .global::<SettingsStore>()
             .get::<AllAgentServersSettings>(None)
             .clone();
-        let agents_installed = basics_page::FEATURED_AGENT_IDS
+        let _agents_installed = basics_page::FEATURED_AGENT_IDS
             .iter()
             .filter(|id| installed_agents.contains_key(**id))
             .copied()
