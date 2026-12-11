@@ -1793,6 +1793,7 @@ impl GitPanel {
                 mark_range_gesture: None,
                 tracked_count: 0,
                 tracked_staged_count: 0,
+                merge_in_progress: false,
                 section_file_counts: HashMap::default(),
                 update_visible_entries_task: Task::ready(()),
                 reopen_commit_buffer_task: Task::ready(()),
@@ -4283,8 +4284,7 @@ impl GitPanel {
     }
 
     fn on_amend(&mut self, _: &Amend, window: &mut Window, cx: &mut Context<Self>) {
-        if self.amend(&self.commit_editor.focus_handle(cx), window, cx) {
-        }
+        if self.amend(&self.commit_editor.focus_handle(cx), window, cx) {}
     }
 
     /// Enters the amend state on first invocation, loading the last commit
@@ -4457,7 +4457,7 @@ impl GitPanel {
                 .map(|status_entry| status_entry.repo_path.clone())
                 .collect::<Vec<_>>();
 
-            if changed_files.is_empty() && !options.amend {
+            if changed_files.is_empty() && !options.amend && !self.merge_in_progress {
                 error_spawn("No changes to commit", window, cx);
                 return;
             }
@@ -4849,7 +4849,6 @@ impl GitPanel {
         let Some(repo) = self.active_repository.clone() else {
             return;
         };
-
 
         let diff = repo.update(cx, |repo, cx| {
             if self.has_staged_changes() {
@@ -5317,7 +5316,6 @@ impl GitPanel {
         if !self.start_remote_operation(RemoteOperationKind::Push, cx) {
             return;
         }
-
 
         let options = if force_push {
             Some(PushOptions::Force)
@@ -6616,6 +6614,7 @@ impl GitPanel {
 
     fn update_counts(&mut self, repo: &Repository) {
         self.show_placeholders = false;
+        self.merge_in_progress = repo.snapshot().merge.message.is_some();
         self.conflicted_count = 0;
         self.conflicted_staged_count = 0;
         self.new_count = 0;
@@ -6871,7 +6870,8 @@ impl GitPanel {
     }
 
     pub fn can_commit(&self) -> bool {
-        (self.has_staged_changes() || self.has_tracked_changes()) && !self.has_unstaged_conflicts()
+        (self.has_staged_changes() || self.has_tracked_changes() || self.merge_in_progress)
+            && !self.has_unstaged_conflicts()
     }
 
     pub fn can_stage_all(&self) -> bool {

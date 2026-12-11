@@ -2688,17 +2688,56 @@ impl GitRepository for RealGitRepository {
             .spawn(async move {
                 let git = git?;
                 if !paths.is_empty() {
-                    let output = git
-                        .build_command(&["update-index", "--add", "--remove", "--"])
+                    let paths_str: Vec<_> = paths.iter().map(|p| p.as_unix_str()).collect();
+
+                    // Check if any paths have unmerged entries. When a file is in a
+                    // merge-conflict state in the index, `git update-index --add`
+                    // may not properly clear the unmerged entries, so we use `git add`
+                    // for those paths instead.
+                    let unmerged_output = git
+                        .build_command(&["ls-files", "--unmerged", "--"])
                         .envs(env.iter())
-                        .args(paths.iter().map(|p| p.as_unix_str()))
+                        .args(&paths_str)
                         .output()
                         .await?;
-                    anyhow::ensure!(
-                        output.status.success(),
-                        "Failed to stage paths:\n{}",
-                        String::from_utf8_lossy(&output.stderr),
-                    );
+
+                    let unmerged_paths: HashSet<String> = if unmerged_output.status.success() {
+                        String::from_utf8_lossy(&unmerged_output.stdout)
+                            .lines()
+                            .filter_map(|line| {
+                                // Format: <mode> <sha> <stage>\t<path>
+                                line.split('\t').nth(1).map(String::from)
+                            })
+                            .collect()
+                    } else {
+                        HashSet::new()
+                    };
+
+                    if !unmerged_paths.is_empty() {
+                        let add_output = git
+                            .build_command(&["add", "--"])
+                            .envs(env.iter())
+                            .args(paths.iter().map(|p| p.as_unix_str()))
+                            .output()
+                            .await?;
+                        anyhow::ensure!(
+                            add_output.status.success(),
+                            "Failed to stage conflicted paths:\n{}",
+                            String::from_utf8_lossy(&add_output.stderr),
+                        );
+                    } else {
+                        let output = git
+                            .build_command(&["update-index", "--add", "--remove", "--"])
+                            .envs(env.iter())
+                            .args(paths.iter().map(|p| p.as_unix_str()))
+                            .output()
+                            .await?;
+                        anyhow::ensure!(
+                            output.status.success(),
+                            "Failed to stage paths:\n{}",
+                            String::from_utf8_lossy(&output.stderr),
+                        );
+                    }
                 }
                 Ok(())
             })

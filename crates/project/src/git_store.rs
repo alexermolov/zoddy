@@ -6488,14 +6488,8 @@ impl RepositorySnapshot {
     }
 
     pub fn has_conflict(&self, repo_path: &RepoPath) -> bool {
-        let had_conflict_on_last_merge_head_change = self
-            .merge
-            .merge_heads_by_conflicted_path
-            .contains_key(repo_path);
-        let has_conflict_currently = self
-            .status_for_path(repo_path)
-            .is_some_and(|entry| entry.status.is_conflicted());
-        had_conflict_on_last_merge_head_change || has_conflict_currently
+        self.status_for_path(repo_path)
+            .is_some_and(|entry| entry.status.is_conflicted())
     }
 
     /// This is the name that will be displayed in the repository selector for this repository.

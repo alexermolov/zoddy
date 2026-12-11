@@ -1,3 +1,4 @@
+use crate::git_panel::GitPanel;
 use agent_settings::AgentSettings;
 use collections::{HashMap, HashSet};
 use editor::{
@@ -767,6 +768,16 @@ fn render_conflict_buttons(
         .into_any()
 }
 
+fn is_merge_in_progress(project: &Project, cx: &App) -> bool {
+    let git_store = project.git_store().read(cx);
+    for repo in git_store.repositories().values() {
+        if repo.read(cx).snapshot().merge.message.is_some() {
+            return true;
+        }
+    }
+    false
+}
+
 fn collect_conflicted_project_paths(project: &Project, cx: &App) -> Vec<ProjectPath> {
     let git_store = project.git_store().read(cx);
     let mut paths = Vec::new();
@@ -946,6 +957,7 @@ pub struct MergeConflictIndicator {
     conflicted_paths: Vec<ProjectPath>,
     last_shown_paths: HashSet<String>,
     dismissed: bool,
+    merge_in_progress: bool,
     _subscription: Subscription,
 }
 
@@ -961,6 +973,7 @@ impl MergeConflictIndicator {
         let last_shown_paths: HashSet<String> = project_paths_to_strings(&conflicted_paths)
             .into_iter()
             .collect();
+        let merge_in_progress = is_merge_in_progress(project.read(cx), cx);
 
         Self {
             project,
@@ -968,6 +981,7 @@ impl MergeConflictIndicator {
             conflicted_paths,
             last_shown_paths,
             dismissed: false,
+            merge_in_progress,
             _subscription: subscription,
         }
     }
@@ -1000,15 +1014,13 @@ impl MergeConflictIndicator {
         let paths = collect_conflicted_project_paths(project, cx);
         let current_paths_set: HashSet<String> =
             project_paths_to_strings(&paths).into_iter().collect();
+        let merge_in_progress = is_merge_in_progress(project, cx);
 
-        if paths.is_empty() {
-            self.conflicted_paths.clear();
-            self.last_shown_paths.clear();
-            self.dismissed = false;
-            cx.notify();
-        } else if self.last_shown_paths != current_paths_set {
+        if self.last_shown_paths != current_paths_set || self.merge_in_progress != merge_in_progress
+        {
             self.last_shown_paths = current_paths_set;
             self.conflicted_paths = paths;
+            self.merge_in_progress = merge_in_progress;
             self.dismissed = false;
             cx.notify();
         }
@@ -1027,6 +1039,15 @@ impl MergeConflictIndicator {
         });
     }
 
+    fn open_git_panel(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let Some(workspace) = self.workspace.upgrade() else {
+            return;
+        };
+        workspace.update(cx, |workspace, cx| {
+            workspace.open_panel::<GitPanel>(window, cx);
+        });
+    }
+
     fn dismiss(&mut self, _: &ClickEvent, _window: &mut Window, cx: &mut Context<Self>) {
         self.dismissed = true;
         cx.notify();
@@ -1038,10 +1059,59 @@ impl Render for MergeConflictIndicator {
         let agent_settings = AgentSettings::get_global(cx);
         if !agent_settings.enabled(cx)
             || !agent_settings.show_merge_conflict_indicator
-            || self.conflicted_paths.is_empty()
             || self.dismissed
+            || (self.conflicted_paths.is_empty() && !self.merge_in_progress)
         {
             return Empty.into_any_element();
+        }
+
+        let border_color = cx.theme().colors().text_accent.opacity(0.2);
+
+        if self.conflicted_paths.is_empty() {
+            let message: SharedString = "Commit Merge".into();
+            let tooltip_label: SharedString =
+                "All conflicts are resolved. Commit to finish the merge.".into();
+
+            return h_flex()
+                .h(rems_from_px(22_f32))
+                .rounded_sm()
+                .border_1()
+                .border_color(border_color)
+                .child(
+                    ButtonLike::new("commit-merge-button")
+                        .tab_index(0isize)
+                        .aria_label(message.clone())
+                        .child(
+                            h_flex()
+                                .h_full()
+                                .gap_1()
+                                .child(
+                                    Icon::new(IconName::GitMergeConflict)
+                                        .size(IconSize::Small)
+                                        .color(Color::Muted),
+                                )
+                                .child(Label::new(message).size(LabelSize::Small)),
+                        )
+                        .tooltip(move |_, cx| {
+                            Tooltip::with_meta(
+                                tooltip_label.clone(),
+                                None,
+                                "Click to open the Git panel",
+                                cx,
+                            )
+                        })
+                        .on_click(cx.listener(|this, _, window, cx| {
+                            this.open_git_panel(window, cx);
+                        })),
+                )
+                .child(
+                    div().border_l_1().border_color(border_color).child(
+                        IconButton::new("dismiss-merge-conflicts", IconName::Close)
+                            .icon_size(IconSize::XSmall)
+                            .on_click(cx.listener(Self::dismiss)),
+                    ),
+                )
+                .into_any_element();
         }
 
         let file_count = self.conflicted_paths.len();
@@ -1066,8 +1136,6 @@ impl Render for MergeConflictIndicator {
             if file_count == 1 { "" } else { "s" },
         )
         .into();
-
-        let border_color = cx.theme().colors().text_accent.opacity(0.2);
 
         h_flex()
             .h(rems_from_px(22_f32))
