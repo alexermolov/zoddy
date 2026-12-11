@@ -181,6 +181,7 @@ pub enum IconName {
     LineHeight,
     Link,
     Linux,
+    List,
     ListCollapse,
     ListTodo,
     ListTree,

@@ -1688,6 +1688,71 @@ impl ProjectPanel {
         self.expand_worktree_roots(roots, window, cx);
     }
 
+    fn render_toolbar(&self, cx: &mut Context<Self>) -> impl IntoElement {
+        let focus_handle = self.focus_handle(cx);
+        let can_edit = !self.project.read(cx).is_read_only(cx);
+
+        h_flex()
+            .id("project-panel-toolbar")
+            .flex_shrink_0()
+            .w_full()
+            .px_1()
+            .py_1()
+            .gap_1()
+            .border_b_1()
+            .border_color(cx.theme().colors().border)
+            .when(can_edit, |this| {
+                this.child(
+                    IconButton::new("project-panel-new-file", IconName::Plus)
+                        .icon_size(IconSize::Small)
+                        .tooltip(Tooltip::for_action_title_in(
+                            "New File",
+                            &NewFile,
+                            &focus_handle,
+                        ))
+                        .on_click(cx.listener(|this, _, window, cx| {
+                            this.new_file(&NewFile, window, cx);
+                        })),
+                )
+                .child(
+                    IconButton::new("project-panel-new-folder", IconName::FolderAdd)
+                        .icon_size(IconSize::Small)
+                        .tooltip(Tooltip::for_action_title_in(
+                            "New Folder",
+                            &NewDirectory,
+                            &focus_handle,
+                        ))
+                        .on_click(cx.listener(|this, _, window, cx| {
+                            this.new_directory(&NewDirectory, window, cx);
+                        })),
+                )
+            })
+            .child(
+                IconButton::new("project-panel-collapse-all", IconName::FoldVertical)
+                    .icon_size(IconSize::Small)
+                    .tooltip(Tooltip::for_action_title_in(
+                        "Collapse All",
+                        &CollapseAllEntries,
+                        &focus_handle,
+                    ))
+                    .on_click(cx.listener(|this, _, window, cx| {
+                        this.collapse_all_entries(&CollapseAllEntries, window, cx);
+                    })),
+            )
+            .child(
+                IconButton::new("project-panel-expand-all", IconName::ExpandVertical)
+                    .icon_size(IconSize::Small)
+                    .tooltip(Tooltip::for_action_title_in(
+                        "Expand All",
+                        &ExpandAllEntries,
+                        &focus_handle,
+                    ))
+                    .on_click(cx.listener(|this, _, window, cx| {
+                        this.expand_all_entries(&ExpandAllEntries, window, cx);
+                    })),
+            )
+    }
+
     fn expand_all_for_entry_and_refresh(
         &mut self,
         worktree_id: WorktreeId,
@@ -7590,6 +7655,9 @@ impl Render for ProjectPanel {
         // version that understands these messages.
         let is_collab = project.is_via_collab();
         let is_local = project.is_local();
+        let is_read_only = project.is_read_only(cx);
+        let is_local_or_wsl = project.is_local() || project.is_via_wsl_with_host_interop(cx);
+        let is_via_remote_server = project.is_via_remote_server();
 
         if has_worktree {
             let item_count = self
@@ -7731,7 +7799,7 @@ impl Render for ProjectPanel {
                 .on_action(cx.listener(Self::remove_from_project))
                 .on_action(cx.listener(Self::compare_marked_files))
                 .on_action(cx.listener(Self::open_context_menu))
-                .when(!project.is_read_only(cx), |el| {
+                .when(!is_read_only, |el| {
                     el.on_action(cx.listener(Self::new_file))
                         .on_action(cx.listener(Self::new_directory))
                         .on_action(cx.listener(Self::rename))
@@ -7749,21 +7817,19 @@ impl Render for ProjectPanel {
                                 .on_action(cx.listener(Self::redo))
                         })
                 })
-                .when(
-                    project.is_local() || project.is_via_wsl_with_host_interop(cx),
-                    |el| {
-                        el.on_action(cx.listener(Self::reveal_in_finder))
-                            .on_action(cx.listener(Self::open_system))
-                            .on_action(cx.listener(Self::open_in_terminal))
-                    },
-                )
-                .when(project.is_via_remote_server(), |el| {
+                .when(is_local_or_wsl, |el| {
+                    el.on_action(cx.listener(Self::reveal_in_finder))
+                        .on_action(cx.listener(Self::open_system))
+                        .on_action(cx.listener(Self::open_in_terminal))
+                })
+                .when(is_via_remote_server, |el| {
                     el.on_action(cx.listener(Self::open_in_terminal))
                         .on_action(cx.listener(Self::download_from_remote))
                 })
                 .track_focus(&self.focus_handle(cx))
                 .child(
                     v_flex()
+                        .child(self.render_toolbar(cx))
                         .child(
                             uniform_list("entries", item_count, {
                                 cx.processor(|this, range: Range<usize>, window, cx| {
@@ -8124,7 +8190,7 @@ impl Render for ProjectPanel {
                                         }
                                     }),
                                 )
-                                .when(!project.is_read_only(cx), |el| {
+                                .when(!is_read_only, |el| {
                                     el.on_click(cx.listener(
                                         |this, event: &gpui::ClickEvent, window, cx| {
                                             if event.click_count() > 1

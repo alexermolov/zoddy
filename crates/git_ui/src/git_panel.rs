@@ -7435,6 +7435,30 @@ impl GitPanel {
                 .child(
                     h_flex()
                         .gap_1()
+                        .child(
+                            IconButton::new("git-panel-list-view", IconName::List)
+                                .icon_size(IconSize::Small)
+                                .aria_label("List View")
+                                .toggle_state(!GitPanelSettings::get_global(cx).tree_view)
+                                .tooltip(Tooltip::text("List View"))
+                                .on_click(|_, window, cx| {
+                                    if GitPanelSettings::get_global(cx).tree_view {
+                                        window.dispatch_action(Box::new(ToggleTreeView), cx);
+                                    }
+                                }),
+                        )
+                        .child(
+                            IconButton::new("git-panel-tree-view", IconName::ListTree)
+                                .icon_size(IconSize::Small)
+                                .aria_label("Tree View")
+                                .toggle_state(GitPanelSettings::get_global(cx).tree_view)
+                                .tooltip(Tooltip::text("Tree View"))
+                                .on_click(|_, window, cx| {
+                                    if !GitPanelSettings::get_global(cx).tree_view {
+                                        window.dispatch_action(Box::new(ToggleTreeView), cx);
+                                    }
+                                }),
+                        )
                         .child(self.render_view_options_menu("view_options_menu"))
                         .when(!is_branch_mode, |this| {
                             this.child(self.render_git_changes_actions_button(cx))
