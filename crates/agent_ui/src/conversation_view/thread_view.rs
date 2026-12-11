@@ -12179,8 +12179,7 @@ impl ThreadView {
                                     .on_click(cx.listener({
                                         let card_id = card_id.clone();
                                         move |this, _, window, cx| {
-                                            let expanded =
-                                                this.toggle_subagent_card_expansion(&card_id, cx);
+                                            this.toggle_subagent_card_expansion(&card_id, cx);
                                             this.materialize_tool_call_views(entry_ix, window, cx);
                                             this.refresh_thread_search(window, cx);
                                             cx.notify();

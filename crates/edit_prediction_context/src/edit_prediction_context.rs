@@ -339,12 +339,10 @@ impl RelatedExcerptStore {
                 cache_hit_count += 1;
             }
         }
-        let lsp_fetch_latency_ms = start_time.elapsed().as_millis();
         mean_definition_latency /= cache_miss_count.max(1) as u32;
 
         let (new_cache, related_buffers) =
             rebuild_related_files(&project, new_cache, &cursor_distances, cx).await?;
-        let latency_ms = start_time.elapsed().as_millis();
         let returned_excerpt_count = related_buffers
             .iter()
             .map(|related_buffer| related_buffer.anchor_ranges.len())

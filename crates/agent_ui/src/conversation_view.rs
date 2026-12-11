@@ -1330,7 +1330,7 @@ impl ConversationView {
         title: Option<SharedString>,
         project: Entity<Project>,
         initial_content: Option<AgentInitialContent>,
-        source: AgentThreadSource,
+        _source: AgentThreadSource,
         preflight_new_session: bool,
         window: &mut Window,
         cx: &mut Context<Self>,
@@ -1368,7 +1368,6 @@ impl ConversationView {
 
         let connect_result = connection_entry.read(cx).wait_for_connection();
 
-        let side = crate::agent_sidebar_side(cx);
         let thread_location = "current_worktree";
 
         let load_task = cx.spawn_in(window, async move |this, cx| {
