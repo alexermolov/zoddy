@@ -898,7 +898,7 @@ fn render_conflict_fallback(editor: WeakEntity<Editor>, cx: &mut BlockContext) -
                 .color(Color::Muted),
         )
         .child(
-            Button::new("mark-resolved", "Mark File as Resolved")
+            Button::new("mark-file-resolved", "Mark File as Resolved")
                 .label_size(LabelSize::Small)
                 .on_click({
                     let editor = editor.clone();
@@ -913,32 +913,30 @@ fn mark_file_as_resolved(
     window: &mut Window,
     cx: &mut App,
 ) -> Task<()> {
+    let Some((repository, repo_path)) = editor
+        .update(cx, |editor, cx| {
+            let multibuffer = editor.buffer().read(cx);
+            if !multibuffer.is_singleton() {
+                return None;
+            }
+            let buffer = multibuffer.all_buffers().into_iter().next()?;
+            let buffer_id = buffer.read(cx).remote_id();
+            let project = editor.project()?.clone();
+            let git_store = project.read(cx).git_store().clone();
+            git_store
+                .read(cx)
+                .repository_and_path_for_buffer_id(buffer_id, cx)
+        })
+        .ok()
+        .flatten()
+    else {
+        return Task::ready(());
+    };
+
     window.spawn(cx, async move |cx| {
-        editor
-            .update(cx, |editor, cx| {
-                let multibuffer = editor.buffer().read(cx);
-                if !multibuffer.is_singleton() {
-                    return;
-                }
-                let Some(buffer) = multibuffer.all_buffers().into_iter().next() else {
-                    return;
-                };
-                let buffer_id = buffer.read(cx).remote_id();
-                let Some(project) = editor.project().cloned() else {
-                    return;
-                };
-                let git_store = project.read(cx).git_store().clone();
-                let Some((repo, repo_path)) = git_store
-                    .read(cx)
-                    .repository_and_path_for_buffer_id(buffer_id, cx)
-                else {
-                    return;
-                };
-                repo.update(cx, |repo, cx| {
-                    repo.stage_entries(vec![repo_path], cx).detach();
-                });
-            })
-            .ok();
+        let _ = repository
+            .update(cx, |repo, cx| repo.stage_entries(vec![repo_path], cx))
+            .await;
     })
 }
 
