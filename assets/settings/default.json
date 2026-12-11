@@ -1989,8 +1989,8 @@
       "**/.dev.vars",
       "**/secrets.yml",
       "**/.zoddy/settings.json", // zoddy project settings
-      "/**/zed/settings.json", // zoddy user settings
-      "/**/zed/keymap.json",
+      "/**/zoddy/settings.json", // zoddy user settings
+      "/**/zoddy/keymap.json",
     ],
     // When to show edit predictions previews in buffer.
     // This setting takes two possible values:
@@ -2354,7 +2354,7 @@
     "JSONC": [
       "**/.zoddy/*.json",
       "**/.vscode/**/*.json",
-      "**/{zed,Zed}/{settings,keymap,tasks,debug}.json",
+      "**/{zoddy,Zoddy}/{settings,keymap,tasks,debug}.json",
       "tsconfig*.json",
     ],
     "Markdown": [".rules", ".cursorrules", ".windsurfrules", ".clinerules"],
