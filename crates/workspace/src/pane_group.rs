@@ -380,7 +380,7 @@ impl PaneLeaderDecorator for PaneRenderContext<'_> {
                         leader.user.username
                     ))),
                     ParticipantLocation::External => Some(Label::new(format!(
-                        "{} is viewing a window outside of Zed",
+                        "{} is viewing a window outside of Zoddy",
                         leader.user.username
                     ))),
                 };

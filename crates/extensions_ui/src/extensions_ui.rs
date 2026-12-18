@@ -1227,7 +1227,7 @@ impl ExtensionsPage {
                 cx,
             ),
             Feature::Git => self.render_feature_upsell_banner(
-                "Zed comes with basic Git support—more features are coming in the future.",
+                "Zoddy comes with basic Git support—more features are coming in the future.",
                 "https://zed.dev/docs/git",
                 false,
                 cx,
@@ -1281,7 +1281,7 @@ impl ExtensionsPage {
                 cx,
             ),
             Feature::OpenIn => self.render_feature_upsell_banner(
-                "Zed supports linking to a source line on GitHub and others.",
+                "Zoddy supports linking to a source line on GitHub and others.",
                 "https://zed.dev/docs/git#git-integrations",
                 false,
                 cx,

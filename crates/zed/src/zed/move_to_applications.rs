@@ -178,7 +178,7 @@ impl Render for InstallingZedModal {
                     .py_3()
                     .border_b_1()
                     .border_color(theme.colors().border_variant)
-                    .child(Label::new("Installing Zed…")),
+                    .child(Label::new("Installing Zoddy…")),
             )
             .child(
                 h_flex()
@@ -198,7 +198,7 @@ impl Render for InstallingZedModal {
                             .gap_1()
                             .child(Label::new("Moving Zoddy to Applications"))
                             .child(
-                                Label::new("Zed will reopen when installation is complete.")
+                                Label::new("Zoddy will reopen when installation is complete.")
                                     .size(LabelSize::Small)
                                     .color(Color::Muted),
                             ),

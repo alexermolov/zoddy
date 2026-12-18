@@ -259,7 +259,7 @@ pub(crate) fn wrap_invocation(
     let launcher = launcher_path()?;
     let launcher = launcher
         .to_str()
-        .ok_or_else(|| anyhow!("Zed CLI path is not valid UTF-8: {}", launcher.display()))?
+        .ok_or_else(|| anyhow!("Zoddy CLI path is not valid UTF-8: {}", launcher.display()))?
         .to_string();
     let mut launcher_args = Vec::with_capacity(args.len() + 4);
     launcher_args.push(LAUNCHER_FLAG.to_string());

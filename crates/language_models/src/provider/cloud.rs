@@ -417,7 +417,7 @@ impl LanguageModelProvider for CloudLanguageModelProvider {
 
     fn fast_mode_confirmation(&self, _cx: &App) -> Option<FastModeConfirmation> {
         Some(FastModeConfirmation {
-            title: "Enable Fast Mode for Zed?".into(),
+            title: "Enable Fast Mode for Zoddy?".into(),
             message: "Fast mode routes requests through the upstream provider's fast mode or priority tier. The \
                 upstream provider's premium per-token pricing applies and is passed through to \
                 your Zoddy billing."
@@ -543,7 +543,7 @@ fn zed_ai_description(
             if is_zed_model_provider_enabled {
                 "You have access to Zoddy's hosted models through your organization."
             } else {
-                "Zed's hosted models are disabled by your organization's configuration."
+                "Zoddy's hosted models are disabled by your organization's configuration."
             }
         }
         Some(Plan::ZedVip) => {
@@ -1164,7 +1164,7 @@ impl Component for ZedAiConfiguration {
                     }),
                 ),
                 single_example(
-                    "Zed Pro Trial Plan",
+                    "Zoddy Pro Trial Plan",
                     configuration(PreviewConfiguration {
                         plan: Some(Plan::ZedProTrial),
                         is_connected: true,
@@ -1173,7 +1173,7 @@ impl Component for ZedAiConfiguration {
                     }),
                 ),
                 single_example(
-                    "Zed Pro Plan",
+                    "Zoddy Pro Plan",
                     configuration(PreviewConfiguration {
                         plan: Some(Plan::ZedPro),
                         is_connected: true,

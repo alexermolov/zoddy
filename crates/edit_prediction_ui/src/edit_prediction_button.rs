@@ -954,7 +954,7 @@ impl EditPredictionButton {
 
                 if zed_cloud_has_no_active_subscription {
                     menu = menu
-                        .header("Zed AI")
+                        .header("Zoddy AI")
                         .item(
                             ContextMenuEntry::new(
                                 "This organization has no active subscription",
@@ -975,7 +975,7 @@ impl EditPredictionButton {
                     menu = menu
                         .custom_entry(
                             |_window, _cx| {
-                                Label::new("Zed's edit predictions not included in the Free plan.")
+                                Label::new("Zoddy's edit predictions not included in the Free plan.")
                                     .size(LabelSize::Small)
                                     .color(Color::Muted)
                                     .into_any_element()

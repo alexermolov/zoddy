@@ -91,7 +91,7 @@ impl LlmRequestError {
                     PROVIDER_NAME,
                     Some(StatusCode::UNAUTHORIZED),
                     None,
-                    "Zed rejected the credentials for this request.".to_string(),
+                    "Zoddy rejected the credentials for this request.".to_string(),
                     None,
                     ProviderErrorCategory::Authentication,
                 )
